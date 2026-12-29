@@ -6,6 +6,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-15805b.svg)](LICENSE)
 [![Agent Skill](https://img.shields.io/badge/Agent%20Skill-SKILL.md-2563eb.svg)](skills/windows-setup-design/SKILL.md)
+[![Validate Skill](https://github.com/the-best-is-best/windows-setup-design/actions/workflows/validate-skill.yml/badge.svg)](.github/workflows/validate-skill.yml)
 [![Platform](https://img.shields.io/badge/Target-Windows-0078d4.svg)](#what-it-covers)
 
 From engine selection and Fluent 2 Wizard design to Microsoft-hardened packaging, WinGet/Intune readiness, verified updates, rollback, and clean uninstall.
@@ -100,6 +101,10 @@ The agent adapts this workflow to your existing installer (WiX/MSI, Burn, NSIS, 
 | [updater.md](skills/windows-setup-design/references/updater.md) | Signed JSON manifest, secure downloads, ACL staging, privilege boundaries, recovery |
 | [plan.md](skills/windows-setup-design/references/plan.md) | End-to-end workflow, PowerShell verification commands, clean-VM matrix, evidence template |
 | [assets/](skills/windows-setup-design/assets/) | 8 original 1200×780 UI concept mockups (`01`–`08`) |
+
+## Validation vs. real Windows testing
+
+Automated CI (`.github/workflows/validate-skill.yml`) validates **static repository quality**: `SKILL.md` frontmatter and size, relative links/anchors, PNG asset dimensions (`1200×780`), embedded JSON/WiX v4-v5 XML/WinGet 1.10.0 YAML schemas, hygiene, and PowerShell AST syntax (without executing commands). It does **not** compile, sign, or run installers on Windows — actual installation, upgrade, rollback, and uninstall tests must be run inside an explicitly approved isolated VM per [plan.md](skills/windows-setup-design/references/plan.md).
 
 ## Contributing
 

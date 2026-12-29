@@ -16,8 +16,10 @@ Official Microsoft Learn standards that turn a working Windows installer into an
 - **`MsiHiddenProperties`:** List any sensitive property names (semicolon-delimited) so verbose `/l*v` logs mask their values as `********`. **Important caveat:** debug policies can still record raw command-line arguments — **never pass passwords, tokens, or keys on the CLI** even when listed in `MsiHiddenProperties`.
 
 ### Resource ACL Hardening (`MsiLockPermissionsEx`)
-- Use the Windows Installer 5.0 **`MsiLockPermissionsEx`** table (with `SDDLText` strings) instead of the legacy `LockPermissions` table to set least-privilege ACLs on newly created `%ProgramData%` folders, registry keys, config files, and services.
+- Use the **Windows Installer 5.0+** **`MsiLockPermissionsEx`** table (with `SDDLText` strings) instead of the legacy `LockPermissions` table to set least-privilege ACLs on newly created `%ProgramData%` folders, registry keys, config files, and services.
 - Grant `SYSTEM` and `Administrators` full control, give virtual service accounts (`NT SERVICE\<Name>`) modify access only to their required data/log folders, and keep `Users` read-only on shared machine state.
+
+> **Version baselines referenced in this skill:** Windows Installer **5.0+** (`MsiLockPermissionsEx`), **WiX v4/v5** (`ExePackagePayload`, `InstallArguments`, SHA-512), **NSIS v3.08+** (`!uninstfinalize`, `Unicode true`), **Inno Setup 6.x** (`WizardStyle=modern`, `SignTool`), and **WinGet manifest schema 1.10.0**.
 
 ## 2. Windows Runtime & Supply-Chain Security Hardening
 
@@ -39,27 +41,33 @@ Elevated installers, bootstrappers, and native custom actions launched from `Dow
 
 ## 3. WinGet & Microsoft Intune Win32 Readiness
 
-### WinGet (`installer.yaml`) Compatibility
-Design your installer CLI and ARP registration so it works cleanly with [WinGet](https://learn.microsoft.com/en-us/windows/package-manager/winget/):
+### WinGet (`installer.yaml`, Schema 1.10.0) Compatibility
+Design your installer CLI and ARP registration so it works cleanly with [WinGet](https://learn.microsoft.com/en-us/windows/package-manager/winget/).
+
+> **Illustrative schema 1.10.0 example — validate real manifests with `winget validate --manifest <dir>`:** Replace the illustrative 64-hex-char `InstallerSha256` placeholder with `(Get-FileHash -Algorithm SHA256 <file>).Hash` from the signed release binary.
 
 ```yaml
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.10.0.schema.json
 PackageIdentifier: Example.Workspace
-PackageVersion: 2.4.0
-InstallerType: burn # or msi, msix, wix, inno, nullsoft, exe
+PackageVersion: '2.4.0'
+InstallerType: burn
+Scope: machine
 InstallerSwitches:
   Silent: /install /quiet /norestart
   SilentWithProgress: /install /passive /norestart
   Log: /log "<LOGPATH>"
-UpgradeBehavior: install # or uninstallPrevious when in-place upgrade is unsafe
+UpgradeBehavior: install
 AppsAndFeaturesEntries:
   - DisplayName: Workspace
-    DisplayVersion: 2.4.0
+    DisplayVersion: '2.4.0'
     Publisher: Example Corp
-    UpgradeCode: "{REPLACE-WITH-STABLE-UPGRADE-GUID}"
+    UpgradeCode: '{12345678-1234-1234-1234-1234567890AB}'
 Installers:
   - Architecture: x64
     InstallerUrl: https://downloads.example.com/workspace/2.4.0/WorkspaceSetup-2.4.0-x64.exe
-    InstallerSha256: REPLACE_WITH_EXACT_64_HEX_CHAR_SHA256
+    InstallerSha256: 0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF
+ManifestType: installer
+ManifestVersion: 1.10.0
 ```
 
 Rules:

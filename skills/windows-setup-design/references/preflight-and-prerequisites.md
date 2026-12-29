@@ -25,6 +25,7 @@ Classify each external dependency by **when** it is needed (aligned with Advance
 
 Rules:
 - Treat external prerequisites as **independent products**. Never uninstall a shared vendor runtime when uninstalling your app — mark it `Permanent="yes"` (WiX Burn) or equivalent so other apps do not break.
+- **Rollback boundary:** Shared prerequisites marked `Permanent="yes"` are intentionally **not** rolled back if the main MSI/package later fails. Document this clearly; never claim full system rollback removes shared vendor runtimes.
 - **Bundled vs online:** Embed small critical runtimes when offline installs are required. Offer verified online download when keeping the single-file download small matters — and state clearly what will be downloaded and its byte size before Install.
 
 ## 3. Authoritative Detection Rules
@@ -38,37 +39,46 @@ Never detect prerequisites solely by checking whether a `.exe` exists or appears
 - **MSI identity:** Query `UpgradeCode` / `ProductCode` via Windows Installer APIs (`MsiEnumRelatedProducts` / WiX `ProductSearch`).
 - **Independent services:** Query SCM (`Get-Service` / `OpenService`) for service identity, executable path, state, and binary version rather than assuming a port alone identifies the service.
 
-### WiX v4/v5 Burn Example (External Prerequisite with SHA-256)
+### WiX v4/v5 Burn Example (External Prerequisite via `ExePackagePayload` + SHA-512)
+
+> **Illustrative schema snippet — not build-tested in CI:** Validate against your installed WiX v4/v5 toolchain with `wix build` and replace the illustrative `Size` and 128-hex-char SHA-512 `Hash` placeholder using `(Get-FileHash -Algorithm SHA512 <file>).Hash` from the **exact** tested vendor binary.
 
 ```xml
 <ExePackage Id="VCRedist2022X64"
             DisplayName="Microsoft Visual C++ 2015-2022 Redistributable (x64)"
-            Compressed="no"
             PerMachine="yes"
             Permanent="yes"
             Vital="yes"
-            InstallCommand="/install /quiet /norestart"
-            DetectCondition="(VCRedistX64Installed = 1) AND (VCRedistX64Version &gt;= v14.40.0.0)"
-            DownloadUrl="https://aka.ms/vs/17/release/vc_redist.x64.exe">
-  <RemotePayload ProductName="Microsoft Visual C++ 2015-2022 Redistributable (x64)"
-                 Description="VC++ Runtime"
-                 Version="14.40.33810.0"
-                 Size="25635768"
-                 Hash="REPLACE_WITH_ACTUAL_PINNED_SHA256_HEX" />
+            InstallArguments="/install /quiet /norestart"
+            DetectCondition="(VCRedistX64Installed = 1) AND (VCRedistX64Version &gt;= v14.40.0.0)">
+  <ExePackagePayload Id="VCRedist2022X64Payload"
+                     Name="vc_redist.x64.exe"
+                     Compressed="no"
+                     DownloadUrl="https://downloads.example.com/prereqs/vc_redist-14.40.33810-x64.exe"
+                     Size="25635768"
+                     Hash="0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF"
+                     ProductName="Microsoft Visual C++ 2015-2022 Redistributable (x64)"
+                     Description="Visual C++ x64 Runtime" />
 </ExePackage>
 ```
 
-> Always compute `Size` and `Hash` (SHA-256) from the **exact** official signed vendor binary you tested, and keep `Permanent="yes"` for shared runtimes. Replace placeholder hashes before shipping.
+Key WiX v4/v5 schema rules verified against FireGiant docs ([Burn Bundle](https://docs.firegiant.com/wix/reference/elements/bundle/)):
+- Use **`InstallArguments`** (and `UninstallArguments` / `RepairArguments`) — **not** obsolete WiX v3 `InstallCommand`.
+- Use **`<ExePackagePayload>`** — **not** obsolete WiX v3 `<RemotePayload>`.
+- Do **not** set `SourceFile`, `Name`, `DownloadUrl`, or `Compressed` on parent `<ExePackage>` when using a child `<ExePackagePayload>` (they are mutually exclusive in WiX v4/v5).
+- When `Hash` is specified on `<ExePackagePayload>`, WiX v4/v5 expects **SHA-512** (128 hex chars); `Name`, `DownloadUrl`, and `Size` are **required**; `SourceFile` **must not** be specified; and there is no `Version` attribute on `<ExePackagePayload>` (`ProductName` and `Description` are valid only when `Hash` is specified).
+- **Evergreen URL pitfall:** Never pair a moving/evergreen redirect URL (such as a vendor `.../latest` redirect) with a static build-time `Hash` and `Size` — the bundle will break on the next vendor release. Host an immutable, versioned HTTPS URL (mirroring per vendor redistribution license) or resolve the latest signed binary through a signed manifest at runtime.
 
 ## 4. Secure Online Prerequisite Acquisition
 
 When downloading missing prerequisites at runtime:
-1. Allow only **official vendor HTTPS origins**; reject HTTP and untrusted redirects (enforce HTTPS-only redirect chain and hop cap).
-2. Download into a **unique, ACL-protected staging directory** (`Administrators`/`SYSTEM` only for per-machine installs) with a strict byte ceiling.
+1. Allow only **official vendor or immutable mirrored HTTPS origins**; reject HTTP and untrusted redirects (enforce TLS 1.2+, HTTPS-only redirect chain, and hop cap).
+2. Respect the **privilege boundary** (never ask an unprivileged process to write directly into an admin-locked directory):
+   - *Unprivileged download + elevated handoff:* Download to a private per-user temp file with a strict byte ceiling, pre-verify size/hash/Authenticode before UAC, then have the elevated worker **copy the file into a fresh `Administrators`/`SYSTEM`-only directory** (rejecting symlinks, junctions, and hardlinks) and **re-verify exact size, SHA-256/SHA-512, and Authenticode signature + full chain after copying** before executing.
+   - *Elevated download:* Have the elevated worker/service download directly into an `Administrators`/`SYSTEM`-only directory under the same TLS, redirect, and byte-ceiling limits, then verify before executing.
 3. Show real downloaded bytes/percentage when `Content-Length` is valid; handle offline, proxy/TLS failures, cancellation, and retry cleanly.
-4. Verify **exact byte count**, **SHA-256**, and **Authenticode signature + expected publisher identity** *before* launching the prerequisite installer. Refuse mismatches.
-5. Pass sensitive unattended options via a **private, ACL-restricted option/response file** (deleted immediately afterward), never raw passwords on command lines or in logs.
-6. Handle prerequisite reboot-required exit code (`3010`) explicitly without faking completion of dependent steps; delete temporary media after verified install.
+4. Pass sensitive unattended options via a **private, ACL-restricted option/response file** (deleted immediately afterward), never raw passwords on command lines or in logs.
+5. Handle prerequisite reboot-required exit code (`3010`) explicitly without faking completion of dependent steps; delete temporary media after verified install.
 
 ## 5. Ports, Network, Services & Firewall Preflight
 

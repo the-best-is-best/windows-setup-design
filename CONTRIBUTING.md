@@ -7,6 +7,6 @@ Pull requests and issues are welcome: themes, accessibility, engine decision gui
 - Include expected behavior, test environment, and actual results for new technical claims. A source build is not proof of a real Windows install.
 - Use original or appropriately licensed design assets and credit external references. Never commit proprietary binaries, credentials, signing certificates/keys, customer data, or private machine paths.
 - Preserve safe boundaries: no unexpected elevation or destructive action, no authentication bypass, no raw passwords in command lines/logs, and no silent reinitialization of user data.
-- Validate YAML frontmatter (`name` matching directory, non-empty `description`), verify every relative Markdown link and preview image resolves, and check for accidental local paths or product-specific leaks before opening a pull request.
+- Validate YAML frontmatter (`name` matching directory, non-empty `description`), every relative Markdown link and preview image, PNG dimensions, and embedded JSON/XML/YAML examples by running `python .github/scripts/validate_skill.py` before opening a pull request. CI also AST-checks PowerShell code blocks without executing them.
 
 Contributions are distributed under the repository's [MIT License](LICENSE).

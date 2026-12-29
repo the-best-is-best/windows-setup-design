@@ -36,6 +36,7 @@ Define product appearance once as semantic tokens and reuse across Fresh, Update
 
 ```json
 {
+  "schemaVersion": 1,
   "productName": "Example Workspace",
   "publisher": "Example Corp",
   "layout": "fluent-mica-win11",

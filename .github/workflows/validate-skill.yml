@@ -1,0 +1,51 @@
+name: Validate Skill
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validate SKILL.md, links, PNG assets, schemas, and hygiene
+        run: python3 .github/scripts/validate_skill.py
+
+      - name: Check PowerShell code block syntax (AST parse only, no execution)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $mdFiles = Get-ChildItem -Recurse -Filter '*.md' | Where-Object { $_.FullName -notmatch '[\\/]\.git[\\/]' }
+          $blockCount = 0
+          $parseErrors = @()
+          foreach ($f in $mdFiles) {
+            $text = Get-Content -Raw -Encoding UTF8 $f.FullName
+            $matches = [regex]::Matches($text, '(?s)```powershell\s*\r?\n(.*?)\r?\n```')
+            foreach ($m in $matches) {
+              $blockCount++
+              $tokens = $null
+              $errs = $null
+              [void][System.Management.Automation.Language.Parser]::ParseInput($m.Groups[1].Value, [ref]$tokens, [ref]$errs)
+              foreach ($e in $errs) {
+                $parseErrors += "$($f.Name): $($e.Message)"
+              }
+            }
+          }
+          Write-Host "PowerShell blocks syntax-checked: $blockCount"
+          if ($parseErrors.Count -gt 0) {
+            $parseErrors | ForEach-Object { Write-Error $_ }
+            exit 1
+          }

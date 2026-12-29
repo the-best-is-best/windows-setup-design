@@ -109,6 +109,7 @@ The agent adapts this workflow to your existing installer (WiX/MSI, Burn, NSIS, 
 | [preflight-and-prerequisites.md](skills/windows-setup-design/references/preflight-and-prerequisites.md) | Launch conditions, prerequisite detection/acquisition, ports, services, firewall, DB archetype |
 | [packaging.md](skills/windows-setup-design/references/packaging.md) | Compression benchmarks, Authenticode signing, transactions, rollback, repair, uninstall |
 | [updater.md](skills/windows-setup-design/references/updater.md) | Signed JSON manifest, secure downloads, ACL staging, privilege boundaries, recovery |
+| [worker.md](skills/windows-setup-design/references/worker.md) | Transactional worker interface, recovery and test cases |
 | [plan.md](skills/windows-setup-design/references/plan.md) | End-to-end workflow, PowerShell verification commands, clean-VM matrix, evidence template |
 | [assets/](skills/windows-setup-design/assets/) | 14 original 1200×780 UI concept mockups (`01`–`14`), HTML sources in `assets/source/` |
 

@@ -75,7 +75,7 @@ Additional static tools (when available):
 
 ### Repeatable lifecycle run
 
-Use a disposable Windows VM, the actual shipped entry point and a synthetic data marker. Save the clean snapshot and a second snapshot after a successful baseline install with the marker. Restore the stated starting point before each case. Inject faults only in isolated test runs.
+Exercise [worker fault cases](worker.md#report-outcomes-and-test) with fakes first. Use a disposable Windows VM, the actual shipped entry point and a synthetic data marker. Save the clean snapshot and a second snapshot after a successful baseline install with the marker. Restore the stated starting point before each case. Inject faults only in isolated test runs.
 
 | Start and operation | Interruption to inject | Acceptance after recovery |
 | --- | --- | --- |
@@ -120,7 +120,7 @@ For each case, first run without interruption. Repeat with the fault and record 
 
 ## Release Evidence Template
 
-Summarize each release or handoff. Use anonymous snapshot labels and reviewed relative artifact names. Keep raw machine details local.
+Summarize each release or handoff. Use anonymous snapshot labels and reviewed relative artifact names. Keep raw machine details local. Follow the [optional feedback flow](preflight-and-prerequisites.md#optional-feedback-after-diagnosis) before sharing any generic lesson.
 
 ```text
 Source revision:       <git commit / tag>

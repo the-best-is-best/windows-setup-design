@@ -12,7 +12,7 @@ Trace the shipped entry point, build command, UI toolkit, package identity, priv
 | Add a prerequisite to an existing package | Use the current chain or native worker and preserve package identity. | Engine cannot express required detection, reboot or recovery behavior |
 | Build a new installer | Apply the matrix below. Prefer built-in engine actions and existing language bindings to OS APIs. | Choose a custom worker only for requirements the engine cannot cover |
 
-Keep choices and progress in the UI. The worker validates scope, paths and payloads independently, owns mutations and checkpoints, and returns stage, result code and next action to both interactive and silent callers. Use the engine's existing privilege boundary where possible. Compare alternatives with the [same verified payload](packaging.md).
+Keep choices and progress in the UI. The [worker](worker.md) validates scope, paths and payloads independently, owns mutations and checkpoints, and returns stage, result code and next action to both interactive and silent callers. Use the engine's existing privilege boundary where possible. Compare alternatives with the [same verified payload](packaging.md).
 
 ## Engine & Package Format Decision Matrix
 

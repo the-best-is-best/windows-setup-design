@@ -137,6 +137,26 @@ Example shareable record for an inconclusive ownership check. Export only review
 }
 ```
 
+### Optional feedback after diagnosis
+
+1. Explain the confirmed failure and remaining uncertainty. Offer each repair independently with its evidence, risk, prerequisites, verification and recovery path. Let the user accept or reject each. Obtain explicit approval before each consequential action. Recheck state after each approved step.
+2. If the failure exposes missing or misleading reusable guidance, offer a generic draft. Keep project defects private. Sharing is optional and independent of repair approval. By default, open nothing and upload nothing.
+3. If the user opts in, verify the target is [the-best-is-best/windows-setup-design](https://github.com/the-best-is-best/windows-setup-design/issues) and search open and closed issues using generic terms. If a match exists, show the link and avoid a duplicate. Never post a comment automatically.
+4. Preview the exact redacted title and body using the repository's skill-gap template. Exclude raw logs, attachments, paths, private repositories, machine and user identifiers, customer data, credentials and keys. Obtain separate approval for that public submission. Without access, provide only a copyable draft. If sharing is declined, stop.
+
+Example draft using synthetic evidence:
+
+```text
+Title: Distinguish denied observations from failed service startup
+Stack / OS: Native worker, Windows 11
+Last confirmed stage: Vendor setup completed
+Expected / actual: Verify owner or report uncertainty / startup failure shown
+Reproduction: Simulate a running listener with denied image lookup and no alternate proof
+Diagnosis: OWNER_UNVERIFIED, underlying cause unknown, Resume blocked
+Suggested guidance: Require equivalent ownership evidence before proceeding
+Tests and limits: Compare verified, mismatched and unknown owners in a fake adapter. VM pending.
+```
+
 ## Readiness and recovery
 
 PowerShell snippets and tests are optional developer and CI references. In Rust, C or another native installer, prefer Windows APIs in the existing stack. These examples require no PowerShell installation or execution policy changes on target machines.
@@ -147,7 +167,7 @@ Probe under the actual installer and service identities, including unattended ex
 
 Before a generated bootstrap secret takes effect, persist a protected recovery reference scoped to the transaction and authorized worker. Use an OS-protected secret store with least privilege. Checkpoint each confirmed change atomically. Verify application access and commit the commissioning checkpoint before retiring temporary access and erasing recovery material. Resume cleanup safely after interruption. If state or credentials cannot be proven, stop for authorized recovery or vendor-supported rotation. Never bypass authentication, reset credentials automatically or remove a shared prerequisite.
 
-Define separate preconditions and postconditions for each stage. Before replacing files, require owned processes to stop. After startup, finalization must expect the newly installed service to be running. Allow only the instance whose Service Control Manager identity, live PID and verified executable match the committed generation. Reject stale, foreign or conflicting instances. If commissioning committed but registration was interrupted, revalidate the checkpoint, payload hashes, service and authenticated endpoint. Resume only missing finalization work idempotently, preserving the database and account.
+Define separate [worker](worker.md) preconditions and postconditions for each stage. Before replacing files, require owned processes to stop. After startup, finalization must expect the newly installed service to be running. Allow only the instance whose Service Control Manager identity, live PID and verified executable match the committed generation. Reject stale, foreign or conflicting instances. If commissioning committed but registration was interrupted, revalidate the checkpoint, payload hashes, service and authenticated endpoint. Resume only missing finalization work idempotently, preserving the database and account.
 
 | Injected failure or control | Required result |
 | --- | --- |

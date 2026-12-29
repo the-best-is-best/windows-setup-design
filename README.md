@@ -19,12 +19,12 @@ From engine selection and Fluent 2 Wizard design to Microsoft-hardened packaging
 
 - **Architecture & engine selection:** objective tradeoffs across MSI (WiX v4/v5, Advanced Installer), EXE bootstrappers (Burn), NSIS, Inno Setup, MSIX + `.appinstaller`, and custom native setups — plus install scope, identity, ARP contracts, silent CLI flags, and exit codes.
 - **Microsoft platform standards:** MSI Component Rules, `SecureCustomProperties`, `MsiHiddenProperties`, `MsiLockPermissionsEx`, DLL hijacking defense (`SetDefaultDllDirectories`), Smart App Control / App Control for Business (WDAC) full-binary signing, SmartScreen/MOTW, **WinGet** manifests, **Intune Win32** (`.intunewin` / Session 0), and **Fluent 2 / WinUI 3** tokens.
-- **8 original themes & accessibility:** Light, Fluent 2 Mica, Dark, Enterprise Feature Tree, Maintenance Hub, and High Contrast layouts — with semantic token presets, engine mapping, UIA/Narrator, keyboard navigation, `PerMonitorV2` DPI scaling, and RTL localization.
+- **14 original themes & accessibility:** Light, Fluent 2 Mica, Dark, Enterprise Feature Tree, Maintenance Hub, High Contrast, and six more (adaptive, Arabic RTL, update notes, server console, branded one-click, error recovery) — with semantic token presets, engine mapping, UIA/Narrator, keyboard navigation, `PerMonitorV2` DPI scaling, and RTL localization.
 - **Prerequisites & preflight validation:** launch conditions, authoritative detection rules, secure HTTPS prerequisite downloads, TCP port bind/recheck probes, least-privilege services, firewall rules, and database-backed multi-role safety.
 - **Packaging, signing & transactions:** payload compression benchmarking, inner-before-outer Authenticode signing (including uninstallers and Azure Artifact Signing), MSI/custom transactions, Restart Manager, rollback, Resume, Repair, and safe Uninstall.
 - **Signed updater & Windows acceptance:** detached-signature JSON manifests, ACL-protected staging, privilege-boundary hardening, delta→full fallback, concrete PowerShell verification commands, and clean-VM test matrices.
 
-## Choose a visual style (8 original concepts)
+## Choose a visual style (14 original concepts, A–N)
 
 The following are original illustrative mockups (1200×780), not screenshots of a shipping installer. Adapt icons, colors, product name, and publisher to your product.
 
@@ -38,7 +38,17 @@ The following are original illustrative mockups (1200×780), not screenshots of 
 | ![Midnight Fluent Dark](skills/windows-setup-design/assets/05-midnight-fluent-dark.png) | ![Enterprise Feature Tree](skills/windows-setup-design/assets/06-enterprise-feature-tree.png) | ![Maintenance & Recovery Hub](skills/windows-setup-design/assets/07-maintenance-repair-hub.png) | ![High Contrast Accessible](skills/windows-setup-design/assets/08-high-contrast-accessible.png) |
 | Dark dev & creative tools | IT-ready MSI feature tree | Repair, Modify & Keep Data | Forced Colors & mnemonics |
 
-[Browse all 8 concepts, Fluent 2 semantic token presets, and accessibility checklist](skills/windows-setup-design/references/themes.md).
+**Six more concepts (I–N):**
+
+| I · Adaptive Light/Dark | J · Arabic RTL | K · Update & Release Notes |
+| :---: | :---: | :---: |
+| ![Adaptive Light/Dark](skills/windows-setup-design/assets/09-adaptive-light-dark.png) | ![Arabic RTL](skills/windows-setup-design/assets/10-arabic-rtl.png) | ![Update and release notes](skills/windows-setup-design/assets/11-update-release-notes.png) |
+
+| L · Server Role Console | M · Branded One-Click | N · Error & Recovery |
+| :---: | :---: | :---: |
+| ![Server role console](skills/windows-setup-design/assets/12-server-role-console.png) | ![Branded one-click](skills/windows-setup-design/assets/13-branded-one-click.png) | ![Error and recovery](skills/windows-setup-design/assets/14-error-recovery.png) |
+
+[Browse all 14 concepts, Fluent 2 semantic token presets, and accessibility checklist](skills/windows-setup-design/references/themes.md).
 
 ## Install the skill
 
@@ -95,12 +105,12 @@ The agent adapts this workflow to your existing installer (WiX/MSI, Burn, NSIS, 
 | [SKILL.md](skills/windows-setup-design/SKILL.md) | Concise entry point, routing table, workflow, and invariants |
 | [architecture.md](skills/windows-setup-design/references/architecture.md) | Engine matrix, scope, identity, ARP, silent CLI, exit codes, official docs map |
 | [microsoft-platform-standards.md](skills/windows-setup-design/references/microsoft-platform-standards.md) | MSI hardening & Component Rules, DLL hijacking, Smart App Control/WDAC, WinGet, Intune, Fluent 2 |
-| [themes.md](skills/windows-setup-design/references/themes.md) | 8 visual concepts (A–H), Fluent 2 Light/Dark/HC token presets, engine mapping, UIA/DPI/RTL |
+| [themes.md](skills/windows-setup-design/references/themes.md) | 14 visual concepts (A–N), Fluent 2 Light/Dark/HC token presets, engine mapping, UIA/DPI/RTL |
 | [preflight-and-prerequisites.md](skills/windows-setup-design/references/preflight-and-prerequisites.md) | Launch conditions, prerequisite detection/acquisition, ports, services, firewall, DB archetype |
 | [packaging.md](skills/windows-setup-design/references/packaging.md) | Compression benchmarks, Authenticode signing, transactions, rollback, repair, uninstall |
 | [updater.md](skills/windows-setup-design/references/updater.md) | Signed JSON manifest, secure downloads, ACL staging, privilege boundaries, recovery |
 | [plan.md](skills/windows-setup-design/references/plan.md) | End-to-end workflow, PowerShell verification commands, clean-VM matrix, evidence template |
-| [assets/](skills/windows-setup-design/assets/) | 8 original 1200×780 UI concept mockups (`01`–`08`) |
+| [assets/](skills/windows-setup-design/assets/) | 14 original 1200×780 UI concept mockups (`01`–`14`), HTML sources in `assets/source/` |
 
 ## Validation vs. real Windows testing
 

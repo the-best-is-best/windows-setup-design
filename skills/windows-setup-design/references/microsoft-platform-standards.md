@@ -19,13 +19,13 @@ Official Microsoft Learn standards that turn a working Windows installer into an
 - Use the **Windows Installer 5.0+** **`MsiLockPermissionsEx`** table (with `SDDLText` strings) instead of the legacy `LockPermissions` table to set least-privilege ACLs on newly created `%ProgramData%` folders, registry keys, config files, and services.
 - Grant `SYSTEM` and `Administrators` full control, give virtual service accounts (`NT SERVICE\<Name>`) modify access only to their required data/log folders, and keep `Users` read-only on shared machine state.
 
-> **Version baselines referenced in this skill:** Windows Installer **5.0+** (`MsiLockPermissionsEx`), **WiX v4/v5** (`ExePackagePayload`, `InstallArguments`, SHA-512), **NSIS v3.08+** (`!uninstfinalize`, `Unicode true`), **Inno Setup 6.x** (`WizardStyle=modern`, `SignTool`), and **WinGet manifest schema 1.10.0**.
+> **Version baselines referenced in this skill:** Windows Installer **5.0+** (`MsiLockPermissionsEx`), **WiX v5 or v7** (`ExePackagePayload`, SHA-512; WiX v7 needs EULA acceptance before any build, see [architecture.md](architecture.md)), **NSIS 3.11+** (`!uninstfinalize`, `Unicode true`; the NSIS docs list newer releases, so check the current one), **Inno Setup 6.x** (`WizardStyle=modern`, `SignTool`), and **WinGet manifest schema 1.10.0** (the example version only; confirm the current schema on Microsoft Learn before release).
 
 ## 2. Windows Runtime & Supply-Chain Security Hardening
 
 ### DLL Preloading / Hijacking Prevention
 Elevated installers, bootstrappers, and native custom actions launched from `Downloads` or `%TEMP%` are high-value DLL hijacking targets.
-- Call **`SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_SYSTEM32)`** early during process startup in custom bootstrappers, native custom-action hosts, and helper workers.
+- Call **`SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_SYSTEM32)`** early during process startup in custom bootstrappers, native custom-action hosts, and helper workers. Per Microsoft Learn it sets the default search for `LoadLibraryEx` calls that pass no search flags. It does **not** cover DLLs that the executable imports statically: for those, link with `/DEPENDENTLOADFLAG` (Visual Studio 2017+; see [/DEPENDENTLOADFLAG](https://learn.microsoft.com/en-us/cpp/build/reference/dependentloadflag)) and still keep the executable outside user-writable folders.
 - Always pass **fully qualified paths** to `LoadLibraryEx` and avoid searching the current working directory or user-writable folders.
 - Extract runtime payloads into a **private, admin/SYSTEM-ACL-protected staging directory** before executing or loading any companion DLL.
 

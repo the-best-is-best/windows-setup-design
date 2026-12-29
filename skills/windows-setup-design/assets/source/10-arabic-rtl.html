@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="contrast-pairs" content="#1A2024/#F5F7FA;#4A5563/#F5F7FA;#FFFFFF/#0F6CBD;#0F5A9E/#FFFFFF">
+<title>Theme J - Arabic RTL</title>
+<style>
+html,body{margin:0;width:1200px;height:780px;overflow:hidden;font-family:'Noto Sans Arabic','Segoe UI',sans-serif;background:#F5F7FA;color:#1A2024}
+.frame{display:grid;grid-template-columns:320px 1fr;height:780px}
+.side{background:#FFFFFF;border-inline-end:1px solid #D5DDE6;padding:40px 28px;box-sizing:border-box}
+.side li{list-style:none;padding:12px 14px;border-radius:6px;margin-bottom:8px;font-size:17px}
+.side li.now{background:#E6F0FA;color:#0F5A9E;font-weight:700}
+.side li.done{color:#4A5563}
+.main{padding:48px 64px;box-sizing:border-box;display:flex;flex-direction:column;gap:18px}
+h1{font-size:34px;margin:0;font-weight:700}
+p{margin:0;font-size:18px;line-height:1.7;color:#1A2024}
+.muted{color:#4A5563}
+.field{background:#FFFFFF;border:1px solid #8A96A3;border-radius:4px;padding:12px 14px;font-size:17px;color:#1A2024}
+.actions{margin-top:auto;display:flex;gap:12px;justify-content:flex-start}
+.btn{border:0;border-radius:4px;padding:12px 28px;font-size:17px;font-weight:700;background:#0F6CBD;color:#FFFFFF}
+.btn.sec{background:#FFFFFF;color:#0F5A9E;border:1px solid #0F5A9E}
+</style></head>
+<body>
+<div class="frame">
+  <aside class="side">
+    <ul style="padding:0;margin:0">
+      <li class="done">✓ مرحبًا</li>
+      <li class="now">› مكان التثبيت</li>
+      <li>الخيارات الإضافية</li>
+      <li>جاهز للتثبيت</li>
+    </ul>
+  </aside>
+  <main class="main">
+    <h1>اختر مكان التثبيت</h1>
+    <p class="muted">سيتم تثبيت التطبيق في المجلد التالي. يمكنك تغييره الآن.</p>
+    <div class="field" dir="ltr">C:\Users\[user]\AppData\Local\Programs\Example</div>
+    <p class="muted">المساحة المطلوبة: 2.1 غيغابايت.</p>
+    <div class="actions">
+      <button class="btn">التالي</button>
+      <button class="btn sec">رجوع</button>
+    </div>
+  </main>
+</div>
+</body></html>

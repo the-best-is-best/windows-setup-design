@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="contrast-pairs" content="#1A2024/#FFFFFF;#52606D/#FFFFFF;#FFFFFF/#0067C0;#FFFFFF/#2B2B2B;#B8C0C8/#2B2B2B;#001B29/#60CDFF">
+<title>Theme I - Adaptive Light/Dark</title>
+<style>
+html,body{margin:0;width:1200px;height:780px;overflow:hidden;font-family:'Segoe UI Variable Text','Segoe UI',sans-serif;background:#EEF2F7}
+.wrap{display:flex;gap:24px;padding:40px;box-sizing:border-box;height:780px}
+.win{flex:1;border-radius:8px;padding:32px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px}
+.light{background:#FFFFFF;color:#1A2024}
+.dark{background:#2B2B2B;color:#FFFFFF}
+h1{font-size:28px;margin:0;font-weight:600}
+p{margin:0;font-size:16px}
+.sub{color:#52606D}.dark .sub{color:#B8C0C8}
+.card{border:1px solid #C9D3DE;border-radius:8px;padding:16px;font-size:15px}
+.dark .card{border-color:#3D3D3D}
+.btn{align-self:flex-start;border:0;border-radius:4px;padding:10px 22px;font-size:15px;font-weight:600;background:#0067C0;color:#FFFFFF}
+.dark .btn{background:#60CDFF;color:#001B29}
+.tag{font-size:13px;font-weight:600}
+.ok{color:#0F7B46}.dark .ok{color:#6CCB5F}
+</style></head>
+<body>
+<div class="wrap">
+  <section class="win light" aria-label="Light mode">
+    <p class="tag">LIGHT · follows Windows app mode</p>
+    <h1>Example Workspace Setup</h1>
+    <p class="sub">Choose how the app should be installed.</p>
+    <div class="card"><strong>Recommended</strong><p class="sub">Installs for this user. No admin prompt.</p></div>
+    <div class="card"><strong>Custom</strong><p class="sub">Choose the folder and optional components.</p></div>
+    <p class="ok tag">✓ Disk space check passed (2.1 GB free required)</p>
+    <button class="btn">Next</button>
+  </section>
+  <section class="win dark" aria-label="Dark mode">
+    <p class="tag">DARK · follows Windows app mode</p>
+    <h1>Example Workspace Setup</h1>
+    <p class="sub">Choose how the app should be installed.</p>
+    <div class="card"><strong>Recommended</strong><p class="sub">Installs for this user. No admin prompt.</p></div>
+    <div class="card"><strong>Custom</strong><p class="sub">Choose the folder and optional components.</p></div>
+    <p class="ok tag">✓ Disk space check passed (2.1 GB free required)</p>
+    <button class="btn">Next</button>
+  </section>
+</div>
+</body></html>

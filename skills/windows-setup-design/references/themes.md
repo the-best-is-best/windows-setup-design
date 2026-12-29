@@ -2,7 +2,7 @@
 
 Choose the visual layout **before** writing installer UI code or compiling product binaries. Keep themes strictly visual: appearance tokens must never change privilege level, lifecycle behavior, or security checks.
 
-## Visual Concept Catalog (8 Original Concepts)
+## Visual Concept Catalog (14 Original Concepts, A–N)
 
 These are original illustrative mockups (1200×780) for selecting layout shape, not screenshots of a shipping installer. Adapt icons, colors, product name, and publisher to the target product.
 
@@ -20,6 +20,19 @@ These are original illustrative mockups (1200×780) for selecting layout shape, 
 Direct asset links (relative to this file):
 - [01-guided-sidebar.png](../assets/01-guided-sidebar.png) · [02-compact-fluent.png](../assets/02-compact-fluent.png) · [03-operational-summary.png](../assets/03-operational-summary.png) · [04-fluent-mica-win11.png](../assets/04-fluent-mica-win11.png)
 - [05-midnight-fluent-dark.png](../assets/05-midnight-fluent-dark.png) · [06-enterprise-feature-tree.png](../assets/06-enterprise-feature-tree.png) · [07-maintenance-repair-hub.png](../assets/07-maintenance-repair-hub.png) · [08-high-contrast-accessible.png](../assets/08-high-contrast-accessible.png)
+
+### Concepts I–N (added in this revision)
+
+| Concept | Best for | Preview |
+| --- | --- | --- |
+| **I · Adaptive Light/Dark** | Apps that follow the OS theme from one token set | ![Adaptive Light/Dark](../assets/09-adaptive-light-dark.png) |
+| **J · Arabic RTL** | Arabic-first setups: right-to-left flow and mirrored navigation | ![Arabic RTL](../assets/10-arabic-rtl.png) |
+| **K · Update & Release Notes** | Updater screens: version, release notes, update or skip, data-preserved notice | ![Update and release notes](../assets/11-update-release-notes.png) |
+| **L · Server Role Console** | Server or service installs with prerequisite and port preflight rows (pass, busy, download) | ![Server role console](../assets/12-server-role-console.png) |
+| **M · Branded One-Click** | Consumer apps with one brand colour, one primary button and a custom-options link | ![Branded one-click](../assets/13-branded-one-click.png) |
+| **N · Error & Recovery** | Failure screens: cause, next step, preserved state, log path, Retry or Cancel | ![Error and recovery](../assets/14-error-recovery.png) |
+
+Editable HTML sources are in `assets/source/`. Each declares its text/background pairs in a `contrast-pairs` meta tag. A scratch script (not part of the skill) computed WCAG 2.x ratios for these declared pairs: all 29 are 4.5:1 or higher, lowest 5.22:1 (`#FFFFFF` on `#2F6FB0`). These are ratios of the declared values, not measured from the rendered PNGs, and the validator does not yet check them. Concepts I–N are layout mockups, not mapped to a shipping engine yet.
 
 ### How to pick a combination
 - **Primary install flow:** Pick **one** of **A–F** matching your product type (e.g., **B** or **D** for simple desktop/CLI, **E** for dark dev tools, **F** for enterprise MSI, **A** or **C** for multi-role/service/DB).
@@ -92,7 +105,7 @@ Keep the existing working engine and map the chosen layout natively rather than 
 | Engine | A · Sidebar | B · Compact | C · Summary | D / E · Fluent 2 Light & Dark | F · Enterprise Tree | G · Maintenance | H · High Contrast |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **Advanced Installer** | Modern / Graphite / Azure | Surface / App Installer | Serene / Spring | WinUI / Enhanced UI Light & Dark | FeatureTree dialog set | MaintenanceWelcomeDlg | OS system theme brushes |
-| **WiX (v4/v5)** | `WixUI_InstallDir` / custom BA | Burn custom BA | Burn chain state BA | Burn WinUI 3 / WPF / WebView2 BA | `WixUI_FeatureTree` | `MaintenanceTypeDlg` | Forced-colors / `SystemColors` |
+| **WiX (v5/v7)** | `WixUI_InstallDir` / custom BA | Burn custom BA | Burn chain state BA | Burn WinUI 3 / WPF / WebView2 BA | `WixUI_FeatureTree` | `MaintenanceTypeDlg` | Forced-colors / `SystemColors` |
 | **NSIS (v3.08+)** | `MUI2` + sidebar bitmap | Compact `nsDialogs` | Enhanced `InstFiles` list | Custom dark/light skin + `nsDialogs` | `MUI2` Components page | Custom maintenance page | Avoid hardcoded colors; native controls |
 | **Inno Setup** | `WizardStyle=modern` | Streamlined modern pages | Pascal status checklist | Modern + dark-aware styles | `Types`/`Components` tree | Dedicated repair/uninstall entry | Native Win32 system palette |
 | **Custom Native (Slint/WinUI/WPF)** | Token-driven sidebar | Single-card shell | Stage telemetry shell | Native Mica + Light/Dark tokens | Split tree + disk cost pane | Dedicated maintenance view | `highContrast: system` binding |

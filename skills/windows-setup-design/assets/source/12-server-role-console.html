@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="contrast-pairs" content="#E6EBF2/#1E2530;#A9B4C2/#1E2530;#4CC2FF/#1E2530;#7CE38B/#1E2530;#FFB86B/#1E2530;#FFFFFF/#2F6FB0">
+<title>Theme L - Server Role Console</title>
+<style>
+html,body{margin:0;width:1200px;height:780px;overflow:hidden;font-family:'Segoe UI Variable Text','Segoe UI',sans-serif;background:#161C25;color:#E6EBF2}
+.top{padding:32px 44px;border-bottom:1px solid #2C3644}
+h1{margin:0;font-size:26px;font-weight:600}
+.sub{margin-top:6px;color:#A9B4C2;font-size:15px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding:28px 44px}
+.panel{background:#1E2530;border:1px solid #2C3644;border-radius:8px;padding:20px}
+h2{margin:0 0 12px;font-size:17px;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{text-align:start;padding:9px 6px;border-bottom:1px solid #2C3644}
+th{color:#A9B4C2;font-weight:600}
+.pass{color:#7CE38B}.warn{color:#FFB86B}.info{color:#4CC2FF}
+.role{font-size:15px;line-height:1.7}
+.role b{color:#E6EBF2}
+.foot{position:absolute;bottom:0;left:0;right:0;padding:18px 44px;border-top:1px solid #2C3644;display:flex;justify-content:flex-end;gap:12px}
+.btn{border:0;border-radius:4px;padding:10px 22px;font-size:15px;font-weight:600;background:#2F6FB0;color:#FFFFFF}
+.btn.sec{background:#1E2530;color:#E6EBF2;border:1px solid #4A5566}
+</style></head>
+<body>
+<div class="top">
+  <h1>Server role setup</h1>
+  <div class="sub">Checks run before anything is changed. Nothing is installed until you press Install.</div>
+</div>
+<div class="grid">
+  <section class="panel" aria-label="Preflight checks">
+    <h2>Preflight</h2>
+    <table>
+      <tr><th>Check</th><th>Result</th></tr>
+      <tr><td>Windows version 10 or later</td><td class="pass">✓ Pass</td></tr>
+      <tr><td>Port 8443 free for the service</td><td class="warn">! Busy (other app)</td></tr>
+      <tr><td>Disk space 2.1 GB</td><td class="pass">✓ Pass</td></tr>
+      <tr><td>Database engine 16 or newer</td><td class="info">i Will download (HTTPS)</td></tr>
+    </table>
+  </section>
+  <section class="panel" aria-label="Role selection">
+    <h2>Role</h2>
+    <div class="role">
+      <p><b>Server</b>: runs the service and opens port 8443 in the firewall.</p>
+      <p><b>Client</b>: connects to a server. No database and no inbound firewall rule.</p>
+    </div>
+    <h2 style="margin-top:18px">Data folder</h2>
+    <p style="margin:0;font-size:15px;color:#A9B4C2">C:\ProgramData\Example\data · keeps your data on uninstall</p>
+  </section>
+</div>
+<div class="foot">
+  <button class="btn sec">Back</button>
+  <button class="btn">Change port</button>
+  <button class="btn">Install</button>
+</div>
+</body></html>

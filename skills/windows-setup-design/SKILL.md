@@ -1,6 +1,6 @@
 ---
 name: windows-setup-design
-description: Design, implement, review, package, sign, test, and maintain professional Windows installers and updaters (MSI, WiX Burn/EXE, NSIS, Inno Setup, MSIX, or custom native setup) for desktop, CLI, enterprise, and service/database applications. Covers Microsoft platform standards (MSI security, Smart App Control/WDAC, WinGet, Intune, Fluent 2), themes (A–H), prerequisites, preflight/port checks, compression, Authenticode signing, rollback, repair, uninstall, signed update feeds, and Windows acceptance testing. Not for unrelated application-code defects.
+description: Design, implement, review, package, sign, test, and maintain professional Windows installers and updaters (MSI, WiX Burn/EXE, NSIS, Inno Setup, MSIX, or custom native setup) for desktop, CLI, enterprise, and service/database applications. Covers Microsoft platform standards (MSI security, Smart App Control/WDAC, WinGet, Intune, Fluent 2), themes (A–N), prerequisites, preflight/port checks, compression, Authenticode signing, rollback, repair, uninstall, signed update feeds, and Windows acceptance testing. Not for unrelated application-code defects.
 ---
 
 # Windows Setup Design
@@ -13,7 +13,7 @@ Use this skill to design, build, review, or repair a Windows installer or update
 | --- | --- |
 | [references/architecture.md](references/architecture.md) | Choosing MSI, Burn/EXE, NSIS, Inno Setup, MSIX, or custom native; install scope, identity, ARP registration, silent CLI, exit codes, official docs map |
 | [references/microsoft-platform-standards.md](references/microsoft-platform-standards.md) | MSI Component Rules, `MsiHiddenProperties`/`SecureCustomProperties`/`MsiLockPermissionsEx`, DLL hijacking, Smart App Control/WDAC, WinGet, Intune `.intunewin`, Fluent 2/Mica |
-| [references/themes.md](references/themes.md) | Selecting or redesigning the wizard (8 concepts A–H: Light, Fluent 2 Mica, Dark, Enterprise, Maintenance, High Contrast), token presets, engine mapping, UIA/DPI/RTL |
+| [references/themes.md](references/themes.md) | Selecting or redesigning the wizard (14 concepts A–N: Light, Fluent 2 Mica, Dark, Enterprise, Maintenance, High Contrast, and six more), token presets, engine mapping, UIA/DPI/RTL |
 | [references/preflight-and-prerequisites.md](references/preflight-and-prerequisites.md) | Launch conditions, prerequisite detection/acquisition, TCP port/network/service/firewall checks, and database-backed multi-role service setups |
 | [references/packaging.md](references/packaging.md) | Compression benchmarking, Authenticode signing pipeline, MSI/custom single-file transactions, rollback, Restart Manager, repair, and uninstall |
 | [references/updater.md](references/updater.md) | Signed release feeds, secure downloads, ACL-locked staging, privilege boundaries, delta fallback, and updater verification |
@@ -22,7 +22,7 @@ Use this skill to design, build, review, or repair a Windows installer or update
 ## Core workflow
 
 1. **Inspect before editing.** Identify application archetype (desktop, CLI, enterprise, service/database), target OS/architectures, existing installer engine, install scope, data locations, prerequisites, and maintenance contract.
-2. **Choose appearance before building.** For a new installer or explicit redesign without an established style, present 2–3 relevant concepts from [references/themes.md](references/themes.md) (A–H) with real previews and let the user pick. Keep any chosen style for future updates/repairs. Do not compile the product merely to show a visual concept.
+2. **Choose appearance before building.** For a new installer or explicit redesign without an established style, present 2–3 relevant concepts from [references/themes.md](references/themes.md) (A–N) with real previews and let the user pick. Keep any chosen style for future updates/repairs. Do not compile the product merely to show a visual concept.
 3. **Validate before mutating.** Run launch conditions, prerequisite detection, disk/path/ACL checks, running-process checks, and port bind/recheck probes before elevation or system modification. Show clearly what will be downloaded, installed, or changed.
 4. **Execute one verified transaction.** Stage and verify payload digests and signatures before replacing binaries. Persist recoverable state so rollback or exact Resume works cleanly. Verify real readiness at the target endpoint/executable before committing.
 5. **Verify on real Windows.** Run static signature/manifest/ICE checks, silent CLI / Session 0 tests, and clean-VM lifecycle tests (Fresh, Update, Repair, Rollback, Resume, Uninstall, and standard-user launch) from [references/plan.md](references/plan.md).

@@ -36,7 +36,7 @@ FORBIDDEN_PATTERNS = [
     (re.compile(r"BEGIN (RSA|EC|OPENSSH|PRIVATE) KEY"), "Private key material"),
 ]
 
-ALLOWED_SKILL_EXTENSIONS = {".md", ".png"}
+ALLOWED_SKILL_EXTENSIONS = {".md", ".png", ".html", ".ps1", ".wxs", ".iss", ".nsi"}
 HEX64_RE = re.compile(r"^[0-9A-Fa-f]{64}$")
 HEX128_RE = re.compile(r"^[0-9A-Fa-f]{128}$")
 FENCE_RE = re.compile(r"```([A-Za-z0-9_-]*)\s*\r?\n(.*?)\r?\n```", re.S)

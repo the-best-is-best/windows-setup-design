@@ -22,7 +22,7 @@ Use this workflow to plan, implement, and verify a Windows installer on an appro
 ```powershell
 # 1. Static artifact digests & Authenticode signature
 Get-FileHash -Path ".\Setup.exe" -Algorithm SHA256
-# Use SHA-512 when computing WiX v4/v5 Burn ExePackagePayload/@Hash:
+# Use SHA-512 when computing WiX v5/v7 Burn ExePackagePayload/@Hash:
 Get-FileHash -Path ".\vc_redist.x64.exe" -Algorithm SHA512
 Get-AuthenticodeSignature -FilePath ".\Setup.exe" | Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate
 # With Windows SDK installed (strict Authenticode verification):
@@ -53,7 +53,9 @@ Get-NetFirewallRule -DisplayName "*Example*" -ErrorAction SilentlyContinue | For
 $install = Start-Process -FilePath "msiexec.exe" -ArgumentList '/i','.\Setup.msi','/qn','/norestart','/l*v','.\install.log' -Wait -PassThru
 Write-Host "MSI Install ExitCode: $($install.ExitCode)"   # Expect 0 (success) or 3010 (reboot required)
 
-# 2. Silent MSI Repair (reinstall missing/damaged files and registrations)
+# 2. Silent MSI Repair. /fa forces every file to be reinstalled, which is heavier than most repairs need.
+#    Use the narrowest ReinstallMode that matches the test (for example p = missing files only); see
+#    https://learn.microsoft.com/windows/win32/msi/reinstallmode before choosing.
 $repair = Start-Process -FilePath "msiexec.exe" -ArgumentList '/fa','.\Setup.msi','/qn','/norestart','/l*v','.\repair.log' -Wait -PassThru
 Write-Host "MSI Repair ExitCode: $($repair.ExitCode)"
 
@@ -64,7 +66,7 @@ Write-Host "MSI Uninstall ExitCode: $($uninstall.ExitCode)"
 
 Additional static tools (when available):
 - **MSI validation (ICE checks):** Run `msival2` or Orca ICE validation against built `.msi` files before release.
-- **WiX v4/v5 build check:** Compile `.wxs` authoring with `wix build` against the target WiX version before shipping.
+- **WiX build check (v5 or v7):** Compile `.wxs` with `wix build` against the pinned WiX version before shipping. For WiX v7+, the EULA must be accepted by the build owner (see [architecture.md](architecture.md)).
 - **WinGet manifest validation:** Run `winget validate --manifest <dir>` against generated manifests.
 - **PE manifest inspection:** Confirm `requestedExecutionLevel` (`asInvoker` vs `requireAdministrator`) and `dpiAwareness` (`PerMonitorV2`) match the intended scope and UI behavior.
 - **Clean VM / Sandbox testing:** Always revert to a clean snapshot before each Fresh/Upgrade/Rollback test run (see [Advanced Installer VM Testing](https://www.advancedinstaller.com/user-guide/tutorial-run-in-vm.html)). Windows Sandbox is useful for quick smoke tests of non-rebooting installs; Hyper-V/VMware snapshots are required for reboot (`3010`), service, and multi-session tests.

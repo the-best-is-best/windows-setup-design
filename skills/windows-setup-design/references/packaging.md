@@ -1,16 +1,84 @@
-# Professional single-file setup packaging
+# Packaging, Compression, Signing, Transactions & Lifecycle
 
-Public source reference: [Gussy/tauri-windows-installer](https://github.com/Gussy/tauri-windows-installer) main commit 052c5a3a2225de45a28b362034382b6518d20fff (MIT). Primary sources: [architecture](https://github.com/Gussy/tauri-windows-installer/blob/main/ARCHITECTURE.md), core/src/lib.rs, core/src/bundle.rs, installer/src/main.rs, installer/src/archive.rs, installer/src/transaction.rs and [audit](https://github.com/Gussy/tauri-windows-installer/blob/main/AUDIT.md). These are source findings, not a local/native execution test.
+Build reproducible, tamper-evident packages with safe transactional execution across MSI, Burn/EXE, scripted EXE, and custom native bootstrappers.
 
-Useful design: separate a shared manifest/validation core, build-time bundler, Windows runtime and uninstaller. The typed manifest and ABI marker tie a verified stub to versioned compressed tar resources; final PE extends existing metadata without accidentally dropping the execution-level manifest. The current upstream code borrows mapped resource data, streams decoding using pure Rust ruzstd with bounded size and validates archive paths/duplicates. Upstream bootstraps optional WebView2; avoids a separate updater. It is a per-user, one-click installer (no wizard/themes; installer/src/windows.rs uses native MessageBoxW for errors) and is not a production-ready substitute for our service/DB installer. Do not copy its per-user paths, permission model, uninstall behavior or prerequisites into a machine-wide product blindly. Source adoption requires dependency/license/security review and exact Windows acceptance.
+## 1. Size & Compression Benchmarking Protocol
 
-## Architecture for our installers
-1. **Product profile**: one declarative input with name, version, stable ID, publisher, logo/icon, color tokens, chosen layout, supported OS/arch, install scope, executable and optional components/roles, prerequisite contracts, maintenance capabilities and artifact paths. Themes control appearance only, not elevated execution or lifecycle. Existing products retain stable identity; change labels, not IDs.
-2. **Bundler (build-time, separate from UI and worker)**: take only the exact reviewed payload bits, stable manifest schema/version and compatible signed/verified stub artifact. Fail on missing/extra files, wrong PE architecture, identifier/canonical-path collisions, unsafe symlinks/reparses/ADS/absolute or parent paths, invalid sizes and unapproved runtime. Generate manifest and archive with named PE resources or documented equivalent, preserve icon/PE manifest, stamp correct product/publisher/version; include exact compressed digest, per-file SHA256, count, expected unpacked bytes and base/stub hash. Verify final file contents, then Authenticode-sign the final assembled EXE if signing is configured. An unkeyed hash detects mismatches, not an attacker replacing both manifest and payload; don't call it a signature.
-3. **Codec selection**: benchmark identical verified payloads with promising codecs and compare full package size as well as extraction time. TWI uses Zstd tar; measure LZMA2, Zstd and ZIP on identical payloads when optimizing and choose by final package size + real extraction time/memory, not labels. Keep build-only compression code separate from runtime decoder. Stream extraction to bounded staging to avoid holding the entire archive/unpacked data in RAM.
-4. **Bootstrapper (before elevation)**: verify version/schema/stub identity, signature as applicable, allowed mode, digest and expected sizes. Detect prior installed state and per-product exclusive OS lock (shared with maintenance and uninstall); show preview/real steps without mutating. Use private unique staging; validate every path, entry type, byte count and hash, reject unsafe roots/junctions/links/duplicate paths, and refuse unsupported schema or stale pins. Recheck free space and prerequisite ownership. Start only the exact validated worker and wait for verified exit/receipt. Do not treat GUI close or extracted files as success. Run least-privileged unless selected machine scope requires elevation.
-5. **Recoverable transaction**: stage and verify before stopping or replacing the old app. Write bounded durable journal with immutable product ID, target generation and phase (staged, switching, committed, rollback); maintain recoverable last-known-good assets until all required checks, ownership metadata, required registration/shortcuts and endpoint readiness pass. Keep independent DB, accounts, and customer data outside app replacement. On crash, resume only exact known state; refuse ambiguity rather than delete/overwrite, retain evidence and working backup. Do not force-kill user processes with unsaved work.
-6. **Maintenance/uninstall**: use the exact committed record and same operation lock. Keep data by default, stop only confirmed owned processes/services as appropriate, unregister only owned entries. Where self-deletion/locked files require a retry worker, never report completion until both retired files and retry registration are gone and shared lock is released. Preserve retryability and logs; external prerequisites stay independently installed. In per-machine setups verify administrator/service permissions separately from standard user launch. Do not grant broad access or advertise untested roles.
-7. **Release gate**: use one exact source revision, toolchain/lockfile, ABI and verified stub for all artifacts. Native test matrix: clean install, corrupt/truncated/oversized archive, collision/path traversal, junctions, low disk, locks, interruption in each phase, failed required metadata/registration/launch, repeated Update, repair, removal/keep data, retry completion and unprivileged app usage. Test intended actual OS/architecture/UAC and normal security settings; no live customer state or false release claims. Report missing coverage. Verify post-extraction exact file hash, final EXE size (archive + stub), benchmark elapsed install and peak memory. Keep a tested installer separate from running app/UI business functionality.
+Always report **total distributable size** separately from a thin launcher/stub size (e.g., `Setup.exe (launcher: 4 MB, payload: 58 MB, total: 62 MB; optional online prerequisite: 25 MB)`).
 
-The [official Advanced Installer theme gallery](https://www.advancedinstaller.com/themes.html) remains the visual reference. Use the separate theme catalog and per-product brand inputs rather than trying to acquire themes from TWI. TWI's security/durability audit records historical findings and claims repairs; treat that as evidence to test, never assume the current library is fully audited or fit for a different install scope.
+When optimizing package size, benchmark promising codecs on the **exact same verified payload** rather than guessing from algorithm names:
+
+| Codec / Mode | Typical use | Tradeoff |
+| --- | --- | --- |
+| **CAB (`MSZIP` / `LZX`)** | Native MSI media (single or multi-volume CAB) | Native Windows Installer support; `LZX` compresses smaller than `MSZIP` with slightly slower extraction |
+| **LZMA / LZMA2 (solid)** | Advanced Installer Single EXE, NSIS `SetCompressor /SOLID lzma`, Inno `lzma2/ultra64` | Smallest single-file download for similar binaries; **slower random access & higher extraction RAM** |
+| **Zstd (streaming tar)** | Custom native single-file bootstrappers | Very fast extraction with strong ratio and low bounded streaming memory |
+| **ZIP (Deflate)** | Universal archival / quick dev builds | Fast, widely supported, usually larger output on large executable payloads |
+
+Measure and record for each candidate:
+1. Final EXE/MSI file size (bytes)
+2. Cold extraction/install duration (seconds) on target baseline hardware/VM
+3. Peak RAM usage during extraction (MB) — avoid loading entire archives into memory
+
+## 2. Authenticode Code Signing Pipeline
+
+Unsigned binaries trigger Windows SmartScreen warnings and break MSIX entirely (MSIX **requires** a trusted signature). Follow **inner-before-outer** signing order so nested digests remain valid:
+
+1. **Sign inner payloads first:** Application EXEs, DLLs, helper workers, generated **uninstallers** (NSIS v3.08+ `!uninstfinalize`, Inno Setup `SignTool` directive), and any inner `.msi` packages.
+2. **Assemble outer package:** Embed signed payloads into the MSI, WiX Burn bundle, NSIS/Inno EXE, or custom bootstrapper.
+3. **Sign the final outer package:** Sign the final `.exe`, `.msi`, or `.msix` last. Avoid EXE/MSI signature mismatches (e.g., rebuilding an inner MSI after signing the outer bundle).
+4. **Use SHA-256 + RFC 3161 timestamping:** Always include a timestamp server (`/tr <timestamp-url> /td sha256 /fd sha256`) so signatures remain valid after certificate expiration.
+5. **Protect signing keys:** Use [Azure Artifact Signing (Trusted Signing)](https://learn.microsoft.com/azure/artifact-signing/overview), Azure Key Vault, or hardware/HSM-backed EV/OV certificates in CI. **Never** commit `.pfx` files or signing passwords to source control.
+6. **Verify every shipped artifact:**
+   - `signtool verify /pa /v <file>` (or PowerShell `Get-AuthenticodeSignature <file>`)
+   - For native runtime verifiers calling `WinVerifyTrust`, validate full certificate chain, revocation policy appropriate to environment, and expected publisher subject/thumbprint — and be aware of strict Authenticode padding enforcement (`EnableCertPaddingCheck` / CVE-2013-3900 hardening).
+
+> An unkeyed SHA-256 hash detects accidental corruption or a mismatch against a *separate* trusted manifest; it does **not** authenticate a package if an attacker can replace both payload and manifest. Never describe a checksum as a digital signature.
+
+## 3. Installation Transactions, Rollback & Restart Manager
+
+### A. Windows Installer (MSI) transaction model
+Understand the four custom action execution phases (see [Windows Installer Rollback](https://learn.microsoft.com/windows/win32/msi/rollback-installation) and [Advanced Installer Custom Actions](https://www.advancedinstaller.com/user-guide/custom-actions.html)):
+
+| Phase | Purpose | System mutation? | Access to properties |
+| --- | --- | --- | --- |
+| **Immediate** | Gather state, validate, format properties (`CustomActionData`) | **No** | Full access to installer properties |
+| **Rollback** | Undo changes made by its paired deferred action if install fails/cancels | Yes (reverts only) | Only its `CustomActionData` — **schedule immediately *before* its deferred action** |
+| **Deferred** | Perform privileged file, service, registry, or firewall changes | Yes (elevated / no-impersonate for per-machine) | Only its `CustomActionData` |
+| **Commit** | Clean up temporary state or actions that cannot be undone | Cleanup only | Only its `CustomActionData` (runs only after success) |
+
+- **Locked files & Restart Manager:** Use Windows [Restart Manager](https://learn.microsoft.com/windows/win32/rstmgr/restart-manager-portal) (`MSIRESTARTMANAGERCONTROL`) to gracefully close and restart apps holding files in use instead of force-killing user processes with unsaved work. Disable automatic shutdown (`DisableShutdown`) only when a custom graceful-drain sequence is strictly required.
+
+### B. Scripted EXE (NSIS / Inno Setup) & Custom Native transaction model
+Because scripted EXEs lack automatic OS-managed rollback:
+- Stage and verify **all** replacement files before stopping running processes or overwriting installed binaries.
+- Snapshot previous binaries and metadata into a bounded rollback directory; keep the last-known-good snapshot until post-install verification passes.
+- Never delete rollback backups to force progress, and never report completion while a post-install check fails.
+
+## 4. Custom Single-File Native Bootstrapper Architecture
+
+Public source reference: [Gussy/tauri-windows-installer](https://github.com/Gussy/tauri-windows-installer) (MIT, commit `052c5a3a2225de45a28b362034382b6518d20fff`). Primary source files reviewed: [ARCHITECTURE.md](https://github.com/Gussy/tauri-windows-installer/blob/main/ARCHITECTURE.md), `core/src/lib.rs`, `core/src/bundle.rs`, `installer/src/main.rs`, `installer/src/archive.rs`, `installer/src/transaction.rs`, and [AUDIT.md](https://github.com/Gussy/tauri-windows-installer/blob/main/AUDIT.md). These are source-level references, not a local execution guarantee.
+
+Useful reference pattern: separate a shared manifest/validation core, build-time bundler, Windows runtime, and uninstaller. Map compressed tar resources as read-only PE data, stream decompression with bounded output sizes, and validate every archive path and duplicate entry. Note that `tauri-windows-installer` is a per-user, one-click installer with minimal native UI (`MessageBoxW`) and no wizard themes — do **not** blindly copy its per-user paths, permissions, or uninstall logic into a machine-wide or service-backed product.
+
+When implementing a custom single-file native installer:
+
+1. **Product profile:** One declarative config with stable product ID, version, publisher, icons/theme tokens, supported OS/arch, install scope, optional roles/components, prerequisite contracts, and maintenance entry points. Change labels, never product IDs.
+2. **Bundler (build-time, isolated from runtime):** Accept only reviewed payload files, deterministic manifest schema/version, and a compatible stub binary. Fail on missing/extra files, wrong PE architecture, case-insensitive path collisions, symlinks/reparse points/ADS/absolute or `..` traversal paths, invalid sizes, or unapproved binaries. Preserve PE icon, `requestedExecutionLevel`, and `PerMonitorV2` DPI manifests when embedding resources. Record compressed digest, per-file SHA-256, entry count, unpacked byte total, and stub hash. Sign the final EXE after assembly.
+3. **Bootstrapper (before elevation):** Verify schema/stub identity, Authenticode signature (as applicable), mode, digest, and expected sizes. Acquire the per-product exclusive OS lock (shared with Update/Repair/Uninstall). Extract via streaming into a **private, ACL-protected unique staging directory**, rejecting junctions/links/duplicates/oversized entries. Recheck free disk space and launch only the exact validated worker binary, waiting for verified exit/receipt.
+4. **Recoverable transaction journal:** Persist a bounded durable journal recording immutable product ID, target generation, and phase (`staged` → `switching` → `committed` or `rollback`). Keep independent databases, accounts, and user data outside app replacement. On crash, allow **Resume** only for the exact matching incomplete generation; refuse ambiguous state rather than deleting or overwriting.
+5. **Maintenance & uninstall:** Reuse the committed install record and shared lock. Preserve user data and external prerequisites by default. Where self-deletion or locked files require a deferred/retry cleanup worker, return `3010` when reboot is required and do **not** report clean uninstall until retired files and retry registration are cleared and the shared lock is released.
+
+## 5. Lifecycle & Maintenance Matrix
+
+| Mode | Required behavior | User data |
+| --- | --- | --- |
+| **Fresh** | Authorized clean install; preflight, stage, verify, register ARP/shortcuts, verify readiness | Create fresh data dir outside `%ProgramFiles%` |
+| **Resume** | Match exact incomplete generation/role/hashes; finish or safely roll back | Never restart as Fresh or wipe partial evidence |
+| **Update** | Reuse committed install/data locations; close owned apps safely; atomic swap; verify new hashes | **Preserve** DB, config, accounts, pairing |
+| **Repair** | Restore missing/corrupt binaries & registrations using verified media | **Preserve** user data & settings |
+| **Modify** | Add/remove optional features/roles cleanly without breaking core app | Preserve unrelated feature data |
+| **Uninstall (Keep Data)** | Default uninstall; stop/remove only owned services/shortcuts/firewall rules/binaries | **Preserve** user data, configs, external prerequisites |
+| **Uninstall (Full Removal)** | Explicit opt-in confirmation showing exact paths to be deleted | Delete owned app data only; **never** delete shared external DBs/runtimes silently |
+
+Ensure ARP (`Uninstall` registry key) accurately mirrors these capabilities (`DisplayName`, `DisplayVersion`, `Publisher`, `DisplayIcon`, `InstallLocation`, `UninstallString`, `QuietUninstallString`, `ModifyPath`, `EstimatedSize`).

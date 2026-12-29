@@ -1,23 +1,38 @@
 ---
 name: windows-setup-design
-description: Design, build, review or repair a Windows application installer and its visual wizard. Use for Setup/EXE/MSI, prerequisites, Fresh/Resume/Update/Repair/Uninstall, safe PostgreSQL integration, and choosing installer themes. Not for unrelated application-code defects.
+description: Design, implement, review, package, sign, test, and maintain professional Windows installers and updaters (MSI, WiX Burn/EXE, NSIS, Inno Setup, MSIX, or custom native setup) for desktop, CLI, enterprise, and service/database applications. Covers architecture, themes and accessibility, prerequisites, preflight/port checks, compression, Authenticode signing, transactions, rollback, repair, uninstall, signed update feeds, and Windows acceptance testing. Not for unrelated application-code defects.
 ---
 
 # Windows Setup Design
 
-Start with the user's desired deliverable and actual installed state. Read [the implementation and acceptance plan](references/plan.md) for a new or repaired installer; for theme selection read [the theme catalog](references/themes.md). For a single-file EXE or custom bootstrapper, read [the packaging contract](references/packaging.md).
+Use this skill to design, build, review, or repair a Windows installer or updater for an existing application. Inspect the product, packaging engine, and installed state first. Keep a working installer engine rather than rewriting it solely to change appearance.
 
-For update discovery, download and release feeds, read [the updater contract](references/updater.md).
+## Load only what you need
 
-## Choose the appearance before building
-For a new installer or explicit redesign without an established visual preference, show 2-3 relevant styles with real previews and let the user choose. Keep any chosen style for future repairs and respect per-product branding, logo, name and publisher. Use neutral backgrounds, real text, compact navigation, visible Back/Cancel/Finish, keyboard navigation and DPI-aware scrollable content. Do not compile the product merely to show a concept.
+| Reference | When to read |
+| --- | --- |
+| [references/architecture.md](references/architecture.md) | Choosing MSI, Burn/EXE, NSIS, Inno Setup, MSIX, or custom native; install scope, identity, ARP registration, silent CLI, exit codes, official docs map |
+| [references/themes.md](references/themes.md) | Selecting or redesigning the wizard (concepts A/B/C), branding tokens, engine theme mapping, Windows accessibility, `PerMonitorV2` DPI, localization and RTL |
+| [references/preflight-and-prerequisites.md](references/preflight-and-prerequisites.md) | Launch conditions, prerequisite detection/acquisition, TCP port/network/service/firewall checks, and database-backed multi-role service setups |
+| [references/packaging.md](references/packaging.md) | Compression benchmarking, Authenticode signing pipeline, MSI/custom single-file transactions, rollback, Restart Manager, repair, and uninstall |
+| [references/updater.md](references/updater.md) | Signed release feeds, secure downloads, ACL-locked staging, privilege boundaries, delta fallback, and updater verification |
+| [references/plan.md](references/plan.md) | End-to-end delivery workflow, PowerShell/CLI verification commands, clean VM acceptance matrix, and release evidence template |
 
-## Keep layers separate
-- Wizard collects intentional choices; the privileged worker validates and performs only the selected transaction. Neither should duplicate the application business logic.
-- External prerequisites are independent products. Detect supported running services, skip existing compatible installations, choose verified approved media for missing prerequisites, and surface ambiguity rather than guessing. Endpoint-only installs do not install a database.
-- Before Install, validate selected role, architecture/OS, paths, disk, ports (including actual listen/bind and race recheck), and network requirements. Show exactly what will be downloaded/installed. No credentials in arguments/logs.
-- Preserve the committed installation identity, database, customer data, accounts, and pairing on Update/Repair/Keep Data uninstall. Reuse locations on maintenance. Never use Fresh to recover an incomplete install; only a verified matching Resume path may finish an exact partial transaction. Never fake completion, delete rollback backups to force progress, or recreate a database on a routine update.
-- Authenticate application bootstrap separately; successful installer exit does not prove login or business operations. Verify readiness at the real endpoint, then mark completed. Fix app/API/UI bugs in their owning components and package changed bits through the supported Update workflow.
-- Report verified build vs real installation vs real application acceptance separately. Build changed product binaries only as needed; pin/verify the complete distributable payload. Don't claim OS support, Authenticode signing, or a rollback/uninstall path that has not been tested. Display actual transfer bytes/percentage when total length is known and stage/indeterminate progress when it isn't, including errors and valid cancellation.
+## Core workflow
 
-This skill is a task-specific workflow, not a mandatory universal checklist or an instruction to alter live systems without user authorization. Keep normal progress updates clear and concrete.
+1. **Inspect before editing.** Identify application type (desktop, CLI, enterprise, service/database), target OS/architectures, existing installer engine, install scope, data locations, prerequisites, and maintenance contract.
+2. **Choose appearance before building.** For a new installer or explicit redesign without an established style, present 2–3 relevant concepts from [references/themes.md](references/themes.md) with real previews and let the user pick. Keep any chosen style for future repairs/updates. Do not compile the product merely to show a visual concept.
+3. **Validate before mutating.** Run launch conditions, prerequisite detection, disk/path/ACL checks, running-process checks, and port bind/recheck probes before elevation or system modification. Show clearly what will be downloaded, installed, or changed.
+4. **Execute one verified transaction.** Stage and verify payload digests and signatures before replacing binaries. Persist recoverable state so rollback or exact Resume works cleanly. Verify real readiness at the target endpoint/executable before committing.
+5. **Verify on real Windows.** Run static signature/manifest checks, silent CLI tests, and clean-VM lifecycle tests (Fresh, Update, Repair, Rollback, Resume, Uninstall, and standard-user launch) from [references/plan.md](references/plan.md).
+
+## Non-negotiable invariants
+
+- **Separate layers:** UI collects explicit choices; preflight validates readiness; the privileged worker executes only the selected verified transaction. Application commissioning (accounts, login, business setup) stays in the application, not duplicated installer forms.
+- **Stable identity & scope:** Preserve `UpgradeCode` / immutable product ID across upgrades; change labels, not IDs. Never store mutable configs, caches, logs, or databases in `%ProgramFiles%`—use `%LOCALAPPDATA%` (per-user) or `%ProgramData%` (per-machine/service with explicit ACLs).
+- **Preserve user state:** Update, Repair, and Keep Data uninstall must preserve databases, configuration, user files, accounts, and pairing, reusing committed locations without re-prompting. Never use Fresh to recover a partial install; only a verified matching Resume may complete an exact incomplete generation. Never delete rollback backups to force progress.
+- **Security boundaries:** Require HTTPS/TLS, verified SHA-256, and Authenticode/publisher checks before executing downloaded media or elevating. Protect per-machine staging directories with admin/SYSTEM ACLs to prevent swap/TOCTOU attacks. Never pass secrets on command lines or write them to logs. Never confuse an unkeyed checksum with a digital signature.
+- **Honest progress & cancellation:** Report real transfer bytes/percentage when total length is known and stage/indeterminate progress when unknown. Keep Cancel safe and responsive; never fake completion.
+- **Evidence-based claims:** Report **source build**, **real Windows install**, and **application acceptance** separately. Never claim untested OS/architecture support, Authenticode signing, rollback, or uninstall paths.
+
+> This is a portable workflow skill, not an installer executable or an instruction to modify live systems, elevate privileges, or touch customer data without authorization.

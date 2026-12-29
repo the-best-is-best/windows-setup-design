@@ -1,29 +1,93 @@
-# Proven workflow and reusable implementation plan
+# Implementation Plan, Verification Commands & Acceptance Matrix
 
-Use this workflow against the actual product and environment. Keep package behavior separate from application behavior. Verify the real installed state, approved prerequisites, service/port ownership, exact package content, recoverable transactions and genuine commissioning rather than relying on a successful installer exit alone.
+Use this workflow to plan, implement, and verify a Windows installer on an approved test target. Always keep package verification separate from application business-logic testing.
 
-## Reusable sequence
-1. **Scope and appearance.** Identify supported modes/roles/platforms, install and data ownership, existing product/source, maintenance decisions, prerequisites, and choose one visual concept. Define acceptance before editing.
-2. **Preflight.** Validate actual installation registration, package signatures/digests and available disk; derive minimum prerequisite compatibility from the actual product, independently verify provider/OS/architecture and media integrity; detect current running service/port/version and stop if ambiguous. Report actionable errors before elevation/mutation. Detect occupied ports before Install and recheck immediately before use.
-3. **Package.** Inventory only required binaries/resources/licenses, version and sign as applicable; avoid embedding third-party installers when user chooses online prerequisite. Generate deterministic role manifest and digests from final files; record compression/package-size tradeoff and distinguish launcher size from complete distribution. Keep all dependencies in the selected deliverable (or an explicitly online bootstrapper).
-4. **Fresh.** Install once for an authorized clean target. Download needed prerequisite via verified HTTPS, validate exact bytes and signature before execution, handle offline/cancel/corrupt media, run unattended using a private option file where supported, verify exit/readiness and clean temporary media. No password in logs/arguments. Publish only owned app files/services/shortcuts after verified stages. Set up Master in product UI, not a duplicated installer account form. Verify genuine commissioning and endpoint health.
-5. **Resume and maintenance.** Persist clear recoverable stage/status. Match generation, role, current/pending identity and old/new hashes. Resume only the exact incomplete generation; no fresh retry. For Update/Repair, close app windows safely, snapshot necessary rollback metadata, verify prior images, stage replacements and atomically publish; verify new installed hashes and rollback on a failed step. Preserve data/accounts and prior backup files. Updates use committed locations; no further DB location prompts. Keep Data uninstall is separate; never delete external DB or its data as collateral.
-6. **Verify on actual Windows, with an approved test target.** Source/fixture tests first, then clean and existing-service scenarios, occupied port, network loss, no internet, cancel/restart at each stage, compatible and unsupported prerequisite, wrong version/pin/role, failed swap and rollback, Resume and repeated Update, normal launch and actual service/endpoint commissioning, shortcuts and OS Apps registration. Test app login/roles/business API separately; do not operate on live credentials, device policies, or customer data. Validate target OS versions on real hosts/VMs before claiming support.
-7. **UI acceptance.** Compare 100/125/150/200% scaling, 720p/short work areas, Arabic RTL and English, keyboard, tab order and text contrast; compact dialogs have safe close and always-accessible buttons, scroll content instead of clipping. Full workspaces may resize to fill viewport. Readable stage-based progress and verified completion; capture actual screenshot. Review selected visual style before full build. Use consistent neutral background and product accent.
-8. **Delivery.** State exact source revision/package path/hash, full distributable size, actual test outcomes and gaps; give user safe install/update path. Keep plans and artifacts scoped; update this reference from real failures, not theory.
+## Reusable 8-Step Workflow
 
-## Minimum release checks
-| Case | Expected |
+1. **Scope & appearance.** Confirm app archetype (desktop, CLI, enterprise MSI, MSIX, or service/database), target OS/architectures, install scope (`per-user` / `per-machine` / dual-scope), data directories, prerequisites, and maintenance modes. Pick an engine via [architecture.md](architecture.md) and a visual concept (A/B/C) via [themes.md](themes.md). Define acceptance criteria before editing code.
+2. **Preflight & launch conditions.** Implement OS/arch/scope/disk/path/reboot/lock checks, authoritative prerequisite detection, and (if applicable) TCP port bind probes with TOCTOU recheck per [preflight-and-prerequisites.md](preflight-and-prerequisites.md). Report actionable errors before elevation or mutation.
+3. **Package & sign.** Inventory only required binaries, resources, and licenses. Benchmark compression on identical payloads if optimizing size, generate deterministic manifests/digests, sign inner payloads (including uninstallers) before assembling and signing the outer package per [packaging.md](packaging.md).
+4. **Fresh install.** Run cleanly on an authorized test VM. Handle offline/cancel/corrupt media safely for online prerequisites, run unattended without secrets on CLI/logs, register ARP/shortcuts accurately, and verify actual executable/service/endpoint readiness before marking committed.
+5. **Resume, Update, Repair & Uninstall.** Persist recoverable state for matching Resume only (never recover partial state with Fresh). Reuse committed locations on Update/Repair without re-prompting. Close owned apps politely (Restart Manager or graceful drain), swap atomically, verify installed hashes, roll back on failure, and keep user data/external prerequisites intact by default on Uninstall.
+6. **Verify on real Windows.** Run static checks, silent CLI installs, and the clean-VM acceptance matrix below. Test on real target OS/arch snapshots (never against live customer state or production credentials).
+7. **UI, DPI & accessibility review.** Inspect 100%, 125%, 150%, and 200% scaling, **1280×720** / short work areas with taskbar, keyboard-only navigation, **Narrator / Accessibility Insights**, Windows Contrast Themes, English + RTL (when localized), pinned footer buttons, scrollable body, and real progress telemetry. Capture real screenshots of the built UI.
+8. **Deliver with evidence.** Report exact source revision, artifact path, SHA-256, total distributable size, OS/VM matrix tested, passed checks, and explicit gaps/untested items.
+
+## Concrete Windows Verification Commands (PowerShell)
+
+Run these read-only inspection and acceptance checks against the **actual packaged artifact** and test VM snapshot:
+
+```powershell
+# 1. Static artifact integrity & Authenticode signature
+Get-FileHash -Path ".\Setup.exe" -Algorithm SHA256
+Get-AuthenticodeSignature -FilePath ".\Setup.exe" | Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate
+# With Windows SDK installed (strict Authenticode verification):
+signtool.exe verify /pa /v ".\Setup.exe"
+
+# 2. Silent MSI install with verbose log & explicit exit code check
+$p = Start-Process -FilePath "msiexec.exe" -ArgumentList '/i','.\Setup.msi','/qn','/norestart','/l*v','.\install.log' -Wait -PassThru
+Write-Host "MSI ExitCode: $($p.ExitCode)"   # Expect 0 (success) or 3010 (reboot required)
+
+# 3. Inspect ARP (Add/Remove Programs) registration (also check WOW6432Node & HKCU for 32-bit/per-user)
+Get-ItemProperty "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*",
+                 "HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*",
+                 "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*" -ErrorAction SilentlyContinue |
+  Where-Object { $_.DisplayName -like "*Example*" } |
+  Select-Object DisplayName, DisplayVersion, Publisher, InstallLocation, UninstallString, QuietUninstallString
+
+# 4. Verify installed binary hash, data-dir ACLs, service, port, and firewall rule
+Get-FileHash -Path "$env:ProgramFiles\Example\Example.exe" -Algorithm SHA256
+icacls "$env:ProgramData\Example"
+Get-Service -Name "ExampleService" -ErrorAction SilentlyContinue | Format-List Name, Status, StartType
+sc.exe qc ExampleService
+Get-NetTCPConnection -State Listen -LocalPort 8443 -ErrorAction SilentlyContinue
+Get-NetFirewallRule -DisplayName "*Example*" -ErrorAction SilentlyContinue | Format-Table DisplayName, Direction, Action, Enabled, Profile
+```
+
+Additional static tools (when available):
+- **MSI validation (ICE checks):** Run `msival2` or Orca ICE validation against built `.msi` files before release.
+- **PE manifest inspection:** Confirm `requestedExecutionLevel` (`asInvoker` vs `requireAdministrator`) and `dpiAwareness` (`PerMonitorV2`) match the intended scope and UI behavior.
+- **Clean VM / Sandbox testing:** Always revert to a clean snapshot before each Fresh/Upgrade/Rollback test run (see [Advanced Installer VM Testing](https://www.advancedinstaller.com/user-guide/tutorial-run-in-vm.html)). Windows Sandbox is useful for quick smoke tests of non-rebooting installs, though Hyper-V/VMware snapshots are required for reboot (`3010`), service, and multi-session tests.
+
+## Minimum Clean-VM Acceptance Matrix
+
+### Core matrix (all Windows installers)
+
+| Case | Expected result |
 | --- | --- |
-| No DB, DB needed | verified download, successful official install and ready independent service |
-| Compatible installed running DB | no download; reused same service/port |
-| Stopped, ambiguous or too-old DB | clear safe decision; no arbitrary upgrade or cleanup |
-| Client/Manager endpoint only | no DB setup |
-| Preferred port busy | choose/confirm free alternative before mutation; recheck |
-| Interrupted/pending Fresh | explicit matching Resume or hold; no fake success |
-| App-only upgrade twice | same DB/account/pairing, backups retained, exact target file hashes |
-| Failed update | rollback verified, no data loss |
-| App/API failure after Setup | diagnose app separately; no database reset |
-| Compact screen + validation error | visible navigation and action buttons, usable localized text |
+| Fresh install (interactive) | Completes cleanly; ARP, Start Menu shortcut, icons, and installed hashes match; app launches |
+| Fresh install (silent CLI) | Zero modal dialogs; exit `0` (or `3010` when reboot genuinely needed); verbose log clean |
+| Standard-user launch (after per-machine install) | App runs and writes data to `%LOCALAPPDATA%` / authorized `%ProgramData%` without admin prompt |
+| In-place Update (`N` → `N+1`) & repeated Update | Reuses committed locations; preserves user data/config/accounts; exact new hashes; no duplicate ARP entries |
+| Repair (after deleting a managed binary) | Restores missing/corrupt binary and registrations; user data untouched |
+| Forced-failure Rollback | Fails cleanly with non-zero exit code; prior version restored intact; zero data loss |
+| Interrupted / pending install (Resume) | Matching Resume finishes cleanly (or holds/rolls back); never fakes completion or wipes partial evidence |
+| Active app during Update / Uninstall | Graceful close/Restart Manager prompt; no silent force-kill losing unsaved work |
+| Uninstall (Keep Data default) | Stops/removes only owned binaries, shortcuts, owned services/firewall rules, ARP key; preserves data and shared runtimes |
+| Uninstall (Full Removal, explicit opt-in) | Removes owned app data only after confirmation; never deletes shared external runtimes/DBs |
+| Negative security checks | Corrupt/truncated payload, tampered hash, wrong publisher, untrusted signer, and offline failure all abort safely before mutation |
+| UI, DPI, RTL & Accessibility | Usable at 100/125/150/200% and 1280×720; pinned footer buttons; keyboard-only & Narrator pass; High Contrast legible |
 
-For current official guidance and sample installer designs use the theme catalog. Verify external prerequisite releases/support at the time of a real task rather than hardcoding a dated version matrix into unrelated installers.
+### Service & database-backed add-on matrix
+
+| Case | Expected result |
+| --- | --- |
+| Missing required runtime/DB | Verified HTTPS download, SHA-256 + Authenticode checked, unattended install, service healthy |
+| Compatible running DB/service exists | No download; existing service/port reused safely |
+| Stopped, too-old, or ambiguous DB/service | Pauses with actionable choice; no silent upgrade, overwrite, or cleanup |
+| Client / endpoint-only role | No database engine installed and no server inbound firewall rule created |
+| Preferred TCP port busy | Conflict reported before mutation; user picks/confirms free port; TOCTOU recheck before bind |
+| App/API failure after Setup finishes | Diagnosed in owning app component; installer never resets database to hide app defects |
+
+## Release Evidence Template
+
+Include this concise summary in every release PR or handoff report:
+
+```text
+Source revision:       <git commit / tag>
+Artifact & SHA-256:    <filename> (<total MB>; launcher <MB>, payload <MB>) — <sha256>
+Signature verified:    <yes / unsigned dev build — publisher & timestamp authority>
+Test environment:      <Windows version/build, arch, VM snapshot name, user privilege>
+Verified (passed):     <list exact matrix rows tested and log paths>
+Not tested / gaps:     <explicitly list OS versions, scenarios, or signing checks NOT executed>
+```

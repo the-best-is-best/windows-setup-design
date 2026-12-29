@@ -1,0 +1,85 @@
+# Architecture, Engine Selection & Platform Contracts
+
+Choose the simplest packaging format that satisfies the product's deployment, privilege, service, and update requirements. Preserve an already-working installer engine unless a documented requirement cannot be met by it.
+
+## Engine & Package Format Decision Matrix
+
+| Format / Engine | Best for | Native strengths | Key pitfalls & constraints |
+| --- | --- | --- | --- |
+| **MSI** (WiX v4/v5 or Advanced Installer) | Enterprise deployments (Intune, GPO, MECM), managed Windows fleets, clean repair/modify | Declarative database, built-in transactional rollback, Restart Manager integration, transforms (`.mst`), standard `/qn` & `/l*v` logging, ARP Repair/Modify/Uninstall | Weak for chaining external EXE prerequisites without a bootstrapper; UI styling is limited unless using Enhanced/Embedded UI or a Burn host |
+| **EXE Bootstrapper + MSI** (WiX Burn or Advanced Installer Single EXE) | Products needing prerequisites, dual-scope prompts, custom/modern wizard UX, or single-file distribution | Chains `ExePackage` + `MsiPackage`, outer compression, prerequisite detection (`DetectCondition`), modern/WinUI/custom BA UI, per-machine + per-user orchestration | Must sign **inner** MSI/EXEs and **outer** EXE separately; avoid mismatched EXE/MSI signatures; Burn bundles still need careful `Permanent` flags on shared runtimes |
+| **Scripted EXE** (NSIS v3.08+ or Inno Setup) | Lightweight consumer desktop apps, CLI/developer tools, single-file web downloads | Compact runtime overhead, strong solid LZMA/LZMA2 compression, fast scripting, full UI flexibility (`MUI2`/`nsDialogs` or Inno `WizardStyle=modern`) | **No automatic transactional rollback** — script backup/restore explicitly; must sign generated uninstaller (NSIS `!uninstfinalize`, Inno `SignTool`); set `Unicode true` (NSIS); watch silent flag case-sensitivity |
+| **MSIX (+ `.appinstaller`)** | Modern desktop apps, Store or controlled sideloading, containerized install/uninstall | Clean registry/file virtualization, AppxBlockMap differential updates, crisp uninstall with no residue, OS-enforced package integrity | **Mandatory** trusted Authenticode signing; not suited for traditional SCM Windows services or kernel drivers; direct `ms-appinstaller:` URI launching is disabled by default on Windows—require local `.appinstaller` download or enterprise policy |
+| **Custom Native Bootstrapper / Worker** (e.g., Rust/C++/C# + Slint/WinUI) | Bespoke multi-role preflight, complex service/DB orchestration, custom branded UX with zero third-party wizard | Full control over branding, RTL, accessibility, real-time diagnostics, and custom manifest/journal protocol | Highest maintenance and security burden; must implement every invariant in [packaging.md](packaging.md) (bounded extraction, path validation, ACL-locked staging, durable journal, rollback, retry cleanup, signing) |
+
+### Decision criteria
+
+1. **Need Intune/GPO/SCCM transforms, enterprise reporting, or built-in rollback?** Prefer **MSI** (wrapped in **Burn** or Advanced Installer EXE if chaining prerequisites).
+2. **Need a small single-file consumer desktop/CLI installer with minimal dependencies?** Prefer **Inno Setup** or **NSIS v3.08+** (properly signed and with explicit Unicode + elevation directives).
+3. **Packaged desktop app with no SCM services/drivers and Store/sideload distribution?** Evaluate **MSIX** first; verify third-party file/registry expectations inside the container before committing.
+4. **Already have a working installer in another engine?** Keep it and apply the preflight, signing, theme, updater, and acceptance practices here rather than rewriting the engine.
+
+## Install Scope & Directory Layout
+
+Choose install scope explicitly and never mix per-user and per-machine state silently.
+
+| Scope | Binary install path | Mutable app data | ARP `Uninstall` hive | Elevation |
+| --- | --- | --- | --- | --- |
+| **Per-user** | `%LOCALAPPDATA%\Programs\<App>` | `%LOCALAPPDATA%\<Vendor>\<App>` (roaming configs in `%APPDATA%` only if appropriate) | `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\<Id>` | None (`asInvoker` / `PrivilegesRequired=lowest` / `RequestExecutionLevel user`) |
+| **Per-machine** | `%ProgramFiles%\<App>` (or `%ProgramFiles(x86)%` for 32-bit x86) | `%ProgramData%\<Vendor>\<App>` with explicit least-privilege ACLs | `HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall\<Id>` (32-bit on x64 under `WOW6432Node`) | Admin / UAC (`requireAdministrator` / `ALLUSERS=1`) |
+| **Dual-scope** (single package) | User chooses at runtime (per-machine if admin, per-user otherwise) | Follows selected scope | Follows selected scope | Elevate only when per-machine is chosen (`ALLUSERS=2` + `MSIINSTALLPERUSER=1` for per-user in MSI) |
+
+Rules:
+- **Never store writable configuration, logs, caches, SQLite files, or databases inside `%ProgramFiles%`.** Standard users cannot write there, and upgrades overwrite binaries.
+- **Mind architecture redirection.** On 64-bit Windows (x64/ARM64), 32-bit installers write to `%ProgramFiles(x86)%` and `HKLM\Software\WOW6432Node`. Query the native registry view explicitly when detecting 64-bit runtimes or services.
+- **Lock down `%ProgramData%` ACLs.** Grant `SYSTEM` and `Administrators` full control, the service virtual account modify access only where needed, and `Users` read-only unless standard users must legitimately write shared state (prefer per-user `%LOCALAPPDATA%` for user-writable data).
+
+## Product Identity, Versioning & ARP Registration
+
+- **Stable upgrade identity:** Keep MSI `UpgradeCode` (or custom immutable `product_id`) constant across all releases of the same product family. Generate a new `ProductCode` for each MSI major upgrade. Never change identity when renaming UI branding.
+- **Upgrade policy:** Use `<MajorUpgrade>` (WiX) or equivalent Upgrades rules to cleanly replace older versions, block unintended downgrades (`DowngradeErrorMessage`), and decide `AllowSameVersionUpgrades` deliberately (avoid shipping identical version strings with different binaries in production).
+- **Add/Remove Programs (`Uninstall`) contract:** Populate `DisplayName`, `DisplayVersion`, `Publisher`, `DisplayIcon`, `UninstallString`, `QuietUninstallString` (for silent enterprise removal), `ModifyPath` (when Modify/Repair is supported), `InstallLocation`, `EstimatedSize` (KB, DWORD), and `NoModify`/`NoRepair` accurately so Settings/Apps reflects real capabilities.
+
+## Unattended / Silent CLI & Exit Codes
+
+Enterprise deployment and automated acceptance testing require deterministic non-interactive execution with **zero modal dialogs**.
+
+| Engine | Silent install command | Log flag | Key caution |
+| --- | --- | --- | --- |
+| **MSI** | `msiexec /i setup.msi /qn /norestart` | `/l*v install.log` | Always test with `/qn` (no UI) and `/qb-!` (basic progress, no cancel/modals) if exposed |
+| **WiX Burn** | `setup.exe /install /quiet /norestart` | `/log install.log` | Supports `/repair`, `/uninstall`, `/layout` (offline cache); pass MSI properties via documented Burn variables |
+| **NSIS** | `setup.exe /S /D=C:\Path\App` | Custom file logging | `/S` is **case-sensitive**; `/D=` must be the **last** argument and **unquoted** even with spaces |
+| **Inno Setup** | `setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART` | `/LOG="install.log"` | Use `/SP-` to skip initial prompt when needed; `/DIR="C:\Path\App"` sets target folder |
+| **Custom EXE** | Document exact fixed flags (e.g., `--silent --mode update`) | `--log <path>` | Reject unknown flags cleanly with non-zero exit code; never show UI or hang on stdin in silent mode |
+
+Standard Windows Installer / installer exit codes to align with:
+
+| Code | Meaning | Caller action |
+| --- | --- | --- |
+| `0` | Success | Complete |
+| `3010` | Success; **reboot required** (`ERROR_SUCCESS_REBOOT_REQUIRED`) | Prompt/schedule reboot; do **not** treat as failure |
+| `1641` | Success; reboot initiated (`ERROR_SUCCESS_REBOOT_INITIATED`) | Wait for reboot (avoid forcing unrequested reboots with `/norestart`) |
+| `1602` | User canceled (`ERROR_INSTALL_USEREXIT`) | Clean stop; confirm rollback/clean state |
+| `1603` | Fatal installation error (`ERROR_INSTALL_FAILURE`) | Inspect verbose log; do not mask as success |
+| `1618` | Another installation in progress (`ERROR_INSTALL_ALREADY_RUNNING`) | Retry after backoff; never force-kill the active installer |
+
+## Official Documentation Map
+
+Use these official docs as reference patterns — do **not** copy proprietary code/assets or assume a commercial license without confirming edition and terms.
+
+- **Advanced Installer User Guide:** [Table of Contents](https://docs.advancedinstaller.com/index.html)
+  - [UI Themes](https://docs.advancedinstaller.com/ui-themes.html) · [Theme Gallery](https://www.advancedinstaller.com/themes.html) · [Enhanced UI & WinUI](https://docs.advancedinstaller.com/enhanced-ui.html)
+  - [Prerequisites](https://www.advancedinstaller.com/user-guide/prerequisites.html) · [Conditions](https://www.advancedinstaller.com/user-guide/prerequisite-conditions.html) · [Installation](https://www.advancedinstaller.com/user-guide/prerequisite-installation.html)
+  - [Launch Conditions](https://www.advancedinstaller.com/user-guide/launch-conditions.html) · [System](https://www.advancedinstaller.com/user-guide/system-launch-conditions.html) · [Software](https://www.advancedinstaller.com/user-guide/software-launch-conditions.html)
+  - [Digital Signature](https://www.advancedinstaller.com/user-guide/digital-signature.html) · [Custom Actions](https://www.advancedinstaller.com/user-guide/custom-actions.html) · [Upgrades](https://www.advancedinstaller.com/user-guide/upgrades.html) · [Builds](https://www.advancedinstaller.com/user-guide/builds.html) · [Services](https://www.advancedinstaller.com/user-guide/services.html)
+  - [Updater](https://docs.advancedinstaller.com/updater.html) · [Updates Configuration](https://docs.advancedinstaller.com/updates-configuration.html) · [Update Installer](https://docs.advancedinstaller.com/update-installer.html) · [Updater Page](https://docs.advancedinstaller.com/updater-page.html)
+  - [Testing in Virtual Machines](https://www.advancedinstaller.com/user-guide/tutorial-run-in-vm.html)
+- **WiX Toolset (v4/v5):** [Burn Bundle Element](https://docs.firegiant.com/wix/reference/elements/bundle/) · [MajorUpgrade Element](https://docs.firegiant.com/wix/reference/elements/majorupgrade/)
+- **NSIS:** [NSIS Documentation & Manual](https://nsis.sourceforge.io/Docs/) (check `Unicode true`, `RequestExecutionLevel`, `SetCompressor /SOLID lzma`, `!uninstfinalize`)
+- **Inno Setup:** [Inno Setup Help](https://jrsoftware.org/ishelp/) (check `PrivilegesRequired`, `SolidCompression`, `SignTool`, `WizardStyle=modern`)
+- **Microsoft Learn:**
+  - [Windows Installer Rollback](https://learn.microsoft.com/windows/win32/msi/rollback-installation)
+  - [Restart Manager](https://learn.microsoft.com/windows/win32/rstmgr/restart-manager-portal)
+  - [High DPI Desktop Development (`PerMonitorV2`)](https://learn.microsoft.com/windows/win32/hidpi/high-dpi-desktop-application-development-on-windows) · [Setting Default DPI Awareness](https://learn.microsoft.com/windows/win32/hidpi/setting-the-default-dpi-awareness-for-a-process)
+  - [Azure Artifact Signing (Trusted Signing)](https://learn.microsoft.com/azure/artifact-signing/overview)
+  - [MSIX App Installer](https://learn.microsoft.com/windows/msix/package/install-update-app-installer)

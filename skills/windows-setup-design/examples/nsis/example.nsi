@@ -1,5 +1,5 @@
 ; STARTER ONLY. Build with makensis on a machine you control (NSIS 3.11 or newer; check the current release).
-; Not compiled or run in this skill's validation. Sign the uninstaller and the setup EXE after building.
+; Compile smoke test requires a preinstalled compiler. Sign the uninstaller and the setup EXE after building.
 
 Unicode true
 SetCompressor /SOLID lzma

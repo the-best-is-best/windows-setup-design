@@ -1,5 +1,5 @@
 ; STARTER ONLY. Compile with the Inno Setup Compiler (ISCC.exe) on a machine you control.
-; Not compiled or run in this skill's validation. Sign the output with signtool afterwards.
+; Compile smoke test requires a preinstalled compiler. Sign the output with signtool afterwards.
 ; Set SignTool only after you configure a signing tool named "signtool" in the IDE or command line.
 
 [Setup]

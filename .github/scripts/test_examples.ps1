@@ -48,7 +48,7 @@ try {
     $signer = Get-AuthenticodeSignature -LiteralPath $SignedFile
     if ($signer.Status -ne 'Valid') { throw "Test needs a signed file; $SignedFile is $($signer.Status)" }
 
-    function Write-Manifest([hashtable]$Changes = @{}) {
+    function Write-Manifest([hashtable]$Changes = @{}, [string]$Prefix = "") {
         $data = @{
             schema_version = 1; key_id = 'test-key'; product_id = 'com.example.workspace'
             channel = 'stable'; arch = 'x64'; release_sequence = 42; version = '2.4.0'
@@ -59,7 +59,8 @@ try {
             expected_signer_subject = $signer.SignerCertificate.Subject
         }
         foreach ($key in $Changes.Keys) { $data[$key] = $Changes[$key] }
-        $bytes = [System.Text.Encoding]::UTF8.GetBytes(($data | ConvertTo-Json))
+        $json = $data | ConvertTo-Json
+        $bytes = [System.Text.Encoding]::UTF8.GetBytes($json.Insert(1, $Prefix))
         [System.IO.File]::WriteAllBytes($manifestPath, $bytes)
         [System.IO.File]::WriteAllBytes($signaturePath, $rsa.SignData($bytes,
             [System.Security.Cryptography.HashAlgorithmName]::SHA256,
@@ -81,7 +82,27 @@ try {
     [System.IO.File]::WriteAllBytes($manifestPath, $bytes + [byte]32)
     Confirm-Rejected 'one extra byte' 'signature is not valid' { & $manifestScript @common }
 
+    Write-Manifest @{} '"schema_version":1,'
+    Confirm-Rejected 'duplicate key' 'duplicate schema_version' { & $manifestScript @common }
+    Write-Manifest @{ package_type = 'full'; min_supported_version = '1.0.0'
+        published_at = '2020-01-01T00:00:00Z'; release_notes_url = 'https://downloads.example.com/notes' }
+    $metadata = $common.Clone()
+    $metadata.Remove('PackagePath')
+    Confirm-True 'metadata alone leaves package unchecked' (-not (& $manifestScript @metadata).PackageChecked)
+
     $cases = @(
+        @('notes origin', 'host is not allowed', @{ release_notes_url = 'https://unlisted.example.com/notes' }),
+        @('string schema', 'schema_version', @{ schema_version = '1' }),
+        @('boolean sequence', 'release_sequence', @{ release_sequence = $true }),
+        @('fractional size', 'size_bytes', @{ size_bytes = 10.5 }),
+        @('array product', 'product_id', @{ product_id = @('com.example.workspace') }),
+        @('null version', 'version', @{ version = $null }),
+        @('missing timezone', 'expires_at', @{ expires_at = '2099-01-01T00:00:00' }),
+        @('invalid date', 'expires_at', @{ expires_at = '2099-02-30T00:00:00Z' }),
+        @('command', 'unknown field', @{ command = 'ignored' }),
+        @('arguments', 'unknown field', @{ install_arguments = '/quiet' }),
+        @('URL credentials', 'unsafe', @{ url = 'https://user@downloads.example.com/file' }),
+        @('URL port', 'unsafe', @{ url = 'https://downloads.example.com:8443/file' }),
         @('unknown key', 'key id', @{ key_id = 'other' }),
         @('wrong product', 'wrong product', @{ product_id = 'com.example.other' }),
         @('wrong channel', 'wrong channel', @{ channel = 'beta' }),
@@ -99,6 +120,12 @@ try {
         Write-Manifest $case[2]
         Confirm-Rejected $case[0] $case[1] { & $manifestScript @common }
     }
+
+    [IO.File]::WriteAllBytes($manifestPath, [byte[]]::new(65537))
+    Confirm-Rejected 'manifest bound' 'manifest is too large' { & $manifestScript @common }
+    Write-Manifest
+    [IO.File]::WriteAllBytes($signaturePath, [byte[]]::new(1025))
+    Confirm-Rejected 'signature bound' 'signature is too large' { & $manifestScript @common }
 
     # An unsigned package must fail even when its size and hash are correct.
     $unsigned = Join-Path $temp 'unsigned.exe'

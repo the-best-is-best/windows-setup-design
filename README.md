@@ -114,7 +114,13 @@ The agent adapts this workflow to your existing installer (WiX/MSI, Burn, NSIS, 
 
 ## Validation vs. real Windows testing
 
-Automated CI (`.github/workflows/validate-skill.yml`) validates **static repository quality**: `SKILL.md` frontmatter and size, relative links/anchors, PNG asset dimensions (`1200×780`), embedded JSON/WiX v5 XML/WinGet 1.28.0 YAML schemas, hygiene, and PowerShell AST syntax (without executing commands). It does **not** compile, sign, or run installers on Windows — actual installation, upgrade, rollback, and uninstall tests must be run inside an explicitly approved isolated VM per [plan.md](skills/windows-setup-design/references/plan.md).
+[Product.wxs](skills/windows-setup-design/examples/wix/Product.wxs) is an **MSI Package** starter. The [Burn prerequisite fragment](skills/windows-setup-design/references/preflight-and-prerequisites.md) illustrates a chain entry and requires a separate Bundle, detection logic and actual vendor metadata.
+
+- Linux CI checks links, image dimensions, hygiene, selected example fields, standalone WiX XML and Markdown snippets. It parses PowerShell fences without executing them. Run `python .github/scripts/validate_skill.py` and `python -B .github/scripts/test_validator.py` locally.
+- Windows CI runs [the example tests](.github/scripts/test_examples.ps1) on Windows PowerShell 5.1 and current PowerShell. The tests bind temporary ports and use disposable keys and files. The [manifest verifier](skills/windows-setup-design/examples/powershell/Test-UpdateManifest.ps1) is a read-only starter.
+- The [compile job](.github/workflows/validate-skill.yml) targets WiX 5.0.2 MSI, Inno Setup and NSIS using temporary GUIDs and inert text as the payload. Missing preinstalled Inno Setup or NSIS tools produce explicit skips. Check the job summary before claiming a build. To repeat with approved compilers on PATH, run `./.github/scripts/compile_examples.ps1 -Engine wix`, substituting `inno` or `nsis` as needed.
+
+These checks never sign, install or launch the generated packages. Verify installation, commissioning, upgrade, rollback and uninstall in an explicitly approved isolated VM using [plan.md](skills/windows-setup-design/references/plan.md).
 
 ## Contributing
 

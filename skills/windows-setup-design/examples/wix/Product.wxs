@@ -3,7 +3,7 @@
   STARTER ONLY. Replace every placeholder GUID with your own stable values:
   UpgradeCode never changes across releases; the component GUID is stable per component.
   Compile with: wix build Product.wxs -arch x64   (WiX v5 syntax; check the version you pin)
-  Not compiled or installed in this skill's validation. Sign the MSI after building.
+  CI targets MSI compilation only. Sign the MSI after building.
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <Package Name="Example Workspace" Manufacturer="Example Corp" Version="2.4.0.0"

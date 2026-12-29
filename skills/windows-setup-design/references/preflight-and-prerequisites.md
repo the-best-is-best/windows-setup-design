@@ -57,16 +57,17 @@ Never detect prerequisites solely by checking whether a `.exe` exists or appears
                      DownloadUrl="https://downloads.example.com/prereqs/vc_redist-14.40.33810-x64.exe"
                      Size="25635768"
                      Hash="0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF"
+                     Version="14.40.33810.0"
                      ProductName="Microsoft Visual C++ 2015-2022 Redistributable (x64)"
                      Description="Visual C++ x64 Runtime" />
 </ExePackage>
 ```
 
-Key WiX v5/v7 schema rules verified against FireGiant docs ([Burn Bundle](https://docs.firegiant.com/wix/reference/elements/bundle/)):
+See FireGiant’s [ExePackage](https://docs.firegiant.com/wix/schema/wxs/exepackage/) and [ExePackagePayload](https://docs.firegiant.com/wix/schema/wxs/exepackagepayload/) schemas. Check your pinned toolset before building.
 - Use **`InstallArguments`** (and `UninstallArguments` / `RepairArguments`) — **not** obsolete WiX v3 `InstallCommand`.
 - Use **`<ExePackagePayload>`** — **not** obsolete WiX v3 `<RemotePayload>`.
 - Do **not** set `SourceFile`, `Name`, `DownloadUrl`, or `Compressed` on parent `<ExePackage>` when using a child `<ExePackagePayload>` (they are mutually exclusive in WiX v5/v7).
-- When `Hash` is specified on `<ExePackagePayload>`, WiX v5/v7 expects **SHA-512** (128 hex chars); `Name`, `DownloadUrl`, and `Size` are **required**; `SourceFile` **must not** be specified; and there is no `Version` attribute on `<ExePackagePayload>` (`ProductName` and `Description` are valid only when `Hash` is specified).
+- When `Hash` is specified on `<ExePackagePayload>`, WiX v5/v7 expects **SHA-512** (128 hex chars); `Name`, `DownloadUrl`, and `Size` are **required**; `SourceFile` **must not** be specified. Supply `Version`, `ProductName`, `Description` or `Size` only with `Hash`. A local payload needs `Name` or `SourceFile`.
 - **Evergreen URL pitfall:** Never pair a moving/evergreen redirect URL (such as a vendor `.../latest` redirect) with a static build-time `Hash` and `Size` — the bundle will break on the next vendor release. Host an immutable, versioned HTTPS URL (mirroring per vendor redistribution license) or resolve the latest signed binary through a signed manifest at runtime.
 
 ## 4. Secure Online Prerequisite Acquisition
@@ -107,3 +108,27 @@ For apps that integrate an external database or backend engine (e.g., PostgreSQL
 - **Zero installer-side credential leakage:** Never pass database superuser or app passwords via command-line flags or write them into setup logs. Prefer local peer/SSPI/private option file setup when initializing.
 - **Separate commissioning from setup:** Initial administrator/master account creation, login, licensing, and pairing belong in the **application UI/API** after setup finishes — not duplicated installer credential forms.
 - **Data preservation:** Never recreate, reset, or drop a database on Update, Repair, or Keep Data uninstall. Keep database files outside the application binary directory; treat external databases as independent products during uninstall.
+
+## Readiness and recovery
+
+Track download, verification, vendor installation, service running, endpoint ready, authenticated access and durable commissioning separately. Record the last confirmed stage and transaction ID. Show the failed stage, stable code and safe next action in the UI and sanitized log. Never log credentials, connection strings or raw vendor command lines.
+
+Probe under the actual installer and service identities, including unattended execution. Elevation can still leave process image queries denied. Correlate the selected listener address and port with the current service PID and the verified binary at the expected canonical path. For IPv4 TCP, an [IP Helper owner-module lookup](https://learn.microsoft.com/en-us/windows/win32/api/iphlpapi/nf-iphlpapi-getownermodulefromtcpentry) can provide independent evidence when direct process inspection fails. Recheck ownership after probing to catch restarts or PID reuse. Reject empty, ambiguous or mismatched evidence. Keep access controls intact. Then perform a bounded protocol health check and authenticate as the intended application identity.
+
+Before a generated bootstrap secret takes effect, persist a protected recovery reference scoped to the transaction and authorized worker. Use an OS-protected secret store with least privilege. Checkpoint each confirmed change atomically. Verify application access and commit the commissioning checkpoint before retiring temporary access and erasing recovery material. Resume cleanup safely after interruption. If state or credentials cannot be proven, stop for authorized recovery or vendor-supported rotation. Never bypass authentication, reset credentials automatically or remove a shared prerequisite.
+
+Define separate preconditions and postconditions for each stage. Before replacing files, require owned processes to stop. After startup, finalization must expect the newly installed service to be running. Allow only the instance whose Service Control Manager identity, live PID and verified executable match the committed generation. Reject stale, foreign or conflicting instances. If commissioning committed but registration was interrupted, revalidate the checkpoint, payload hashes, service and authenticated endpoint. Resume only missing finalization work idempotently, preserving the database and account.
+
+| Injected failure or control | Required result |
+| --- | --- |
+| Before vendor setup or after download only | `PREREQ_PENDING` - reverify media and detect existing state before retry |
+| After vendor setup, before checkpoint | `PREREQ_RECONCILE` - inspect vendor result, reboot state and ownership before reuse or explicit rollback of owned changes |
+| Occupied port, wrong port, PID or binary | `OWNER_MISMATCH` - block progress and preserve unrelated listeners |
+| Image query denied under real execution identity | Continue only with equivalent ownership proof. Otherwise report `OWNER_UNVERIFIED` and request diagnostics |
+| Interrupt before or after credential creation or application grant | `AUTH_PENDING` - reconcile grants with protected state, resume idempotently or request explicit recovery |
+| Crash before or after commissioning commit | `COMMISSION_PENDING` - recheck actual access and durable state, avoid duplicate accounts and finish pending cleanup |
+| Expected service running after commissioning | Finalize successfully, verify Add/Remove Programs registration and selected shortcuts, show success and return the documented success code |
+| Rogue or stale process alongside the service | `FINALIZE_CONFLICT` - withhold success, identify the conflict safely and preserve committed state |
+| Interrupt registration after commissioning | `FINALIZE_PENDING` - resume finalization twice and verify a single correct registration and no duplicate shortcuts |
+
+For clean-VM acceptance, exercise the real vendor installer and service, verify the selected endpoint with the application account, then confirm the UI finish state and process exit status agree with the result. Where commissioning belongs to first launch, show that pending step explicitly and test it through completion.

@@ -3,12 +3,14 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 import json
 import re
 import struct
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
 SKILL_DIR = ROOT / "skills" / "windows-setup-design"
@@ -154,9 +156,94 @@ def validate_assets_and_refs(skill_text: str, errors: list[str]) -> None:
     print(f"PNG assets validated: {len(pngs)} (all expected {EXPECTED_PNG_SIZE[0]}x{EXPECTED_PNG_SIZE[1]})")
 
 
+def validate_xml(body: str | bytes, rel: str, errors: list[str]) -> None:
+    try:
+        root = ET.fromstring(body)
+    except ET.ParseError as exc:
+        errors.append(f"Invalid XML in {rel}: {exc}")
+        return
+
+    for node in root.iter():
+        tag = node.tag.rsplit("}", 1)[-1]
+        attrs = node.attrib
+        if tag == "RemotePayload":
+            errors.append(f"Obsolete WiX RemotePayload in {rel}, use ExePackagePayload")
+        elif tag == "ExePackage":
+            for name in ("InstallCommand", "UninstallCommand", "RepairCommand"):
+                if name in attrs:
+                    errors.append(f"Obsolete WiX {name} in {rel}")
+            children = node.findall("{*}ExePackagePayload")
+            if len(children) > 1:
+                errors.append(f"Multiple ExePackagePayload children in {rel}")
+            if children:
+                for name in ("SourceFile", "Name", "DownloadUrl", "Compressed"):
+                    if name in attrs:
+                        errors.append(f"ExePackage conflicts with child payload: {name} in {rel}")
+            elif not (attrs.get("Name") or attrs.get("SourceFile")):
+                errors.append(f"ExePackage requires Name, SourceFile or a payload in {rel}")
+        elif tag == "ExePackagePayload":
+            if "Hash" in attrs:
+                if not HEX128_RE.fullmatch(attrs["Hash"]):
+                    errors.append(f"Expected 128 hex digits for SHA-512 Hash in {rel}")
+                for name in ("Name", "DownloadUrl", "Size"):
+                    if not attrs.get(name, "").strip():
+                        errors.append(f"ExePackagePayload with Hash requires {name} in {rel}")
+                if "SourceFile" in attrs:
+                    errors.append(f"SourceFile conflicts with Hash in {rel}")
+                if "Size" in attrs and not re.fullmatch("[0-9]+", attrs["Size"]):
+                    errors.append(f"Invalid remote Size in {rel}")
+            else:
+                if not (attrs.get("Name") or attrs.get("SourceFile")):
+                    errors.append(f"ExePackagePayload requires Name or SourceFile in {rel}")
+                for name in ("Size", "Version", "ProductName", "Description"):
+                    if name in attrs:
+                        errors.append(f"ExePackagePayload {name} requires Hash in {rel}")
+
+
+def validate_manifest(data: object, rel: str, errors: list[str]) -> None:
+    numbers = {"schema_version", "release_sequence", "size_bytes"}
+    strings = {"key_id", "product_id", "channel", "version", "arch", "expires_at",
+               "url", "sha256", "expected_signer_subject"}
+    optional = {"published_at", "min_supported_version", "package_type", "release_notes_url"}
+    if (not isinstance(data, dict) or set(data) - numbers - strings - optional
+            or any(type(data.get(k)) is not int or data[k] <= 0 for k in numbers)
+            or any(not isinstance(data.get(k), str) or not data[k].strip()
+                   for k in strings | (optional & data.keys()))):
+        errors.append(f"Invalid manifest fields or types in {rel}")
+        return
+    if (data["schema_version"] != 1 or not HEX64_RE.fullmatch(data["sha256"])
+            or data["size_bytes"] > 2**30 or data.get("package_type", "full") != "full"):
+        errors.append(f"Invalid manifest schema, hash, size or package type in {rel}")
+    for key in ("expires_at", "published_at"):
+        if key in data:
+            try:
+                datetime.strptime(data[key], "%Y-%m-%dT%H:%M:%SZ")
+            except ValueError:
+                errors.append(f"Invalid manifest {key} in {rel}")
+    for key, host in (("url", "downloads.example.com"), ("release_notes_url", "example.com")):
+        if key in data:
+            try:
+                url = urlsplit(data[key])
+                if (url.scheme != "https" or url.netloc != host or url.fragment
+                        or re.search(r"[\\\s\x00-\x1f]", data[key])):
+                    raise ValueError
+            except ValueError:
+                errors.append(f"Unsafe manifest {key} in {rel}")
+
+
+def unique_fields(pairs: list[tuple]) -> dict:
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("duplicate JSON field")
+    return result
+
+
 def validate_code_examples(md_files: list[Path], errors: list[str]) -> None:
     json_count = 0
-    xml_count = 0
+    sources = sorted(ROOT.rglob("*.wxs"))
+    for source in sources:
+        validate_xml(source.read_bytes(), source.relative_to(ROOT).as_posix(), errors)
+    xml_count = len(sources)
     yaml_count = 0
 
     for md in md_files:
@@ -167,53 +254,20 @@ def validate_code_examples(md_files: list[Path], errors: list[str]) -> None:
             if lang == "json":
                 json_count += 1
                 try:
-                    data = json.loads(body)
-                except json.JSONDecodeError as exc:
+                    data = json.loads(body, object_pairs_hook=unique_fields)
+                except ValueError as exc:
                     errors.append(f"Invalid JSON block in {rel}: {exc}")
                     continue
                 if rel.endswith("themes.md") and "themes" in data:
                     for req in ("schemaVersion", "productName", "publisher", "layout", "themes"):
                         if req not in data:
                             errors.append(f"Brand token JSON in {rel} missing '{req}'")
-                if rel.endswith("updater.md") and "product_id" in data:
-                    for req in ("schema_version", "key_id", "product_id", "channel", "release_sequence", "version", "expires_at", "size_bytes", "sha256", "expected_signer_subject"):
-                        if req not in data:
-                            errors.append(f"Updater manifest JSON in {rel} missing '{req}'")
-                    if not HEX64_RE.match(str(data.get("sha256", ""))):
-                        errors.append(f"Updater manifest sha256 in {rel} must be 64 hex chars")
+                if rel.endswith("updater.md"):
+                    validate_manifest(data, rel, errors)
 
-            elif lang == "xml":
+            elif lang in ("xml", "wxs"):
                 xml_count += 1
-                try:
-                    elem = ET.fromstring(body)
-                except ET.ParseError as exc:
-                    errors.append(f"Invalid XML block in {rel}: {exc}")
-                    continue
-                if elem.tag == "ExePackage" or elem.findall(".//ExePackage"):
-                    packages = [elem] if elem.tag == "ExePackage" else elem.findall(".//ExePackage")
-                    for pkg in packages:
-                        for bad_attr in ("InstallCommand", "UninstallCommand", "RepairCommand"):
-                            if bad_attr in pkg.attrib:
-                                errors.append(f"Obsolete WiX v3 attribute '{bad_attr}' on ExePackage in {rel}")
-                        if pkg.findall(".//RemotePayload"):
-                            errors.append(f"Obsolete WiX v3 <RemotePayload> found in {rel}; use <ExePackagePayload>")
-                        payloads = pkg.findall("ExePackagePayload")
-                        if payloads:
-                            for excl in ("SourceFile", "Name", "DownloadUrl", "Compressed"):
-                                if excl in pkg.attrib:
-                                    errors.append(f"WiX v5/v7 conflict in {rel}: ExePackage cannot specify '{excl}' alongside ExePackagePayload")
-                        for payload in payloads:
-                            if "Version" in payload.attrib:
-                                errors.append(f"Invalid attribute 'Version' on ExePackagePayload in {rel}")
-                            if "Hash" in payload.attrib:
-                                h = payload.attrib["Hash"]
-                                if not HEX128_RE.match(h):
-                                    errors.append(f"WiX v5/v7 ExePackagePayload/@Hash in {rel} must be 128-hex-char SHA-512")
-                                for req in ("Name", "DownloadUrl", "Size"):
-                                    if not payload.attrib.get(req):
-                                        errors.append(f"WiX v5/v7 ExePackagePayload with Hash missing required '{req}' in {rel}")
-                                if "SourceFile" in payload.attrib:
-                                    errors.append(f"WiX v5/v7 ExePackagePayload cannot specify SourceFile with Hash in {rel}")
+                validate_xml(body, rel, errors)
 
             elif lang == "yaml":
                 yaml_count += 1

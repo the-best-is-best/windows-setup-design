@@ -38,6 +38,8 @@ Host a bounded, versioned JSON manifest over HTTPS and attach a **detached crypt
 }
 ```
 
+[Test-UpdateManifest.ps1](../examples/powershell/Test-UpdateManifest.ps1) is a read-only starter for Windows PowerShell 5.1 and PowerShell 7.5+ on Windows. It accepts a flat schema with positive integers, UTC timestamps in the format shown and approved HTTPS hosts on the default port. Both URL fields must match local policy. Include both example hosts in the test allowlist if using this fixture. The script caps the manifest at 64 KiB, detached signature at 1 KiB and trusted XML key at 16 KiB. It checks sequence freshness. Implement installed-version and minimum-version policy, trusted time, key rotation, revocation policy and protected staging separately. A manifest-only result leaves `PackageChecked` false.
+
 Keep the four trust layers distinct — **do not conflate them**:
 1. **TLS (HTTPS)** protects bytes in transit against passive eavesdropping/MITM.
 2. **Manifest detached signature** authenticates raw metadata bytes (`key_id`, `release_sequence`, `version`, `expires_at`, `url`, `size_bytes`, `sha256`, downgrade rules) **prior to JSON parsing**.

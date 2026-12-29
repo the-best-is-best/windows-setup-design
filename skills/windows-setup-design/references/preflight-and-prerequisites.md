@@ -106,10 +106,12 @@ For apps that integrate an external database or backend engine (e.g., PostgreSQL
 - **Refuse guesswork on ambiguity:** If an instance is stopped, too old, mismatched in architecture, or multiple ambiguous instances exist, pause with a clear actionable choice — never silently upgrade, overwrite, or clean up an external database.
 - **Role-aware installation:** Client, workstation, or management-endpoint-only roles must **never** install a database engine or open server firewall ports.
 - **Zero installer-side credential leakage:** Never pass database superuser or app passwords via command-line flags or write them into setup logs. Prefer local peer/SSPI/private option file setup when initializing.
-- **Separate commissioning from setup:** Initial administrator/master account creation, login, licensing, and pairing belong in the **application UI/API** after setup finishes — not duplicated installer credential forms.
+- **Application-owned commissioning** uses the app UI/API for initial account creation, login, licensing and pairing. Setup may invoke it once the payload is ready. Verify all required steps before reporting overall success. Label optional onboarding separately and allow users to defer it.
 - **Data preservation:** Never recreate, reset, or drop a database on Update, Repair, or Keep Data uninstall. Keep database files outside the application binary directory; treat external databases as independent products during uninstall.
 
 ## Readiness and recovery
+
+PowerShell snippets and tests are optional developer and CI references. In Rust, C or another native installer, prefer Windows APIs in the existing stack. These examples require no PowerShell installation or execution policy changes on target machines.
 
 Track download, verification, vendor installation, service running, endpoint ready, authenticated access and durable commissioning separately. Record the last confirmed stage and transaction ID. Show the failed stage, stable code and safe next action in the UI and sanitized log. Never log credentials, connection strings or raw vendor command lines.
 
@@ -131,4 +133,4 @@ Define separate preconditions and postconditions for each stage. Before replacin
 | Rogue or stale process alongside the service | `FINALIZE_CONFLICT` - withhold success, identify the conflict safely and preserve committed state |
 | Interrupt registration after commissioning | `FINALIZE_PENDING` - resume finalization twice and verify a single correct registration and no duplicate shortcuts |
 
-For clean-VM acceptance, exercise the real vendor installer and service, verify the selected endpoint with the application account, then confirm the UI finish state and process exit status agree with the result. Where commissioning belongs to first launch, show that pending step explicitly and test it through completion.
+For clean-VM acceptance, exercise the real vendor installer and service, verify the selected endpoint with the application account, then confirm the UI finish state and process exit status agree with the result. Test first-launch onboarding separately when optional.

@@ -17,7 +17,7 @@ Use this skill to design, build, review, or repair a Windows installer or update
 | [references/preflight-and-prerequisites.md](references/preflight-and-prerequisites.md) | Ports, firewall, services, databases, [readiness and recovery](references/preflight-and-prerequisites.md#readiness-and-recovery) |
 | [references/packaging.md](references/packaging.md) | Compression benchmarking, Authenticode signing pipeline, MSI/custom single-file transactions, rollback, Restart Manager, repair, and uninstall |
 | [references/updater.md](references/updater.md) | Signed release feeds, secure downloads, ACL-locked staging, privilege boundaries, delta fallback, and updater verification |
-| [references/plan.md](references/plan.md) | End-to-end delivery workflow, PowerShell/CLI verification commands, clean VM acceptance matrix, and release evidence template |
+| [references/plan.md](references/plan.md) | Delivery, CLI checks, clean VM acceptance and release evidence |
 
 ## Core workflow
 
@@ -29,7 +29,8 @@ Use this skill to design, build, review, or repair a Windows installer or update
 
 ## Non-negotiable invariants
 
-- **Separate layers:** UI collects explicit choices; preflight validates readiness; the privileged worker executes only the selected verified transaction. Application commissioning stays in the app, not duplicated installer forms.
+- Keep the existing stack. Prefer native OS APIs. PowerShell examples are optional developer/CI aids. Never add a runtime dependency or change execution policy for them.
+- UI collects choices. Preflight checks readiness. The privileged worker runs only the selected verified transaction. Verify required app-owned commissioning before success.
 - **Stable identity & scope:** Preserve `UpgradeCode` / immutable product ID across upgrades; follow MSI Component Rules. Never store mutable configs, caches, logs, or databases in `%ProgramFiles%`—use `%LOCALAPPDATA%` (per-user) or `%ProgramData%` (per-machine/service with `MsiLockPermissionsEx`/least-privilege ACLs).
 - **Preserve user state:** Update, Repair, and Keep Data uninstall must preserve databases, config, user files, accounts, and pairing, reusing committed locations without re-prompting. Never use Fresh to recover a partial install; only a verified matching Resume may complete an exact incomplete generation. Never delete rollback backups to force progress.
 - **Security & runtime hardening:** Require HTTPS/TLS, verified digest, and full-chain Authenticode checks (no leaf-thumbprint pinning). Elevated execution of unprivileged downloads must copy into an admin/SYSTEM-only dir (rejecting links) and **re-verify before running**. Sign every executed binary/DLL/uninstaller/script for Smart App Control/WDAC; call `SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_SYSTEM32)`. Whitelist `SecureCustomProperties`, hide secrets via `MsiHiddenProperties` / Burn `<Variable Hidden="yes"/>`, never pass secrets on CLI/logs, and never equate checksums with signatures.

@@ -114,6 +114,8 @@ The agent adapts this workflow to your existing installer (WiX/MSI, Burn, NSIS, 
 
 ## Validation vs. real Windows testing
 
+PowerShell snippets and tests are optional developer and CI tools. Setup has no PowerShell runtime requirement from these examples. Keep the existing stack, prefer native OS APIs and leave execution policy unchanged.
+
 [Product.wxs](skills/windows-setup-design/examples/wix/Product.wxs) is an **MSI Package** starter. The [Burn prerequisite fragment](skills/windows-setup-design/references/preflight-and-prerequisites.md) illustrates a chain entry and requires a separate Bundle, detection logic and actual vendor metadata.
 
 - Linux CI checks links, image dimensions, hygiene, selected example fields, standalone WiX XML and Markdown snippets. It parses PowerShell fences without executing them. Run `python .github/scripts/validate_skill.py` and `python -B .github/scripts/test_validator.py` locally.

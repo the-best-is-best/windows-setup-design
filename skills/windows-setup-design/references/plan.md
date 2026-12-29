@@ -69,13 +69,13 @@ Additional static tools (when available):
 - **WiX build check (v5 or v7):** Compile `.wxs` with `wix build` against the pinned WiX version before shipping. For WiX v7+, the EULA must be accepted by the build owner (see [architecture.md](architecture.md)).
 - **WinGet manifest validation:** Run `winget validate --manifest <dir>` against generated manifests.
 - **PE manifest inspection:** Confirm `requestedExecutionLevel` (`asInvoker` vs `requireAdministrator`) and `dpiAwareness` (`PerMonitorV2`) match the intended scope and UI behavior.
-- **Clean VM / Sandbox testing:** Restore the correct starting snapshot before each independent test run (see [Advanced Installer VM Testing](https://www.advancedinstaller.com/user-guide/tutorial-run-in-vm.html)). Windows Sandbox is useful for quick smoke tests of non-rebooting installs; Hyper-V/VMware snapshots are required for reboot (`3010`), service, and multi-session tests.
+- **Clean VM / Sandbox testing:** Restore the correct starting snapshot before each independent test run. Windows Sandbox is useful for quick smoke tests of non-rebooting installs; Use a snapshot-capable VM for reboot (`3010`), service and multi-session tests.
 
 ## Minimum Clean-VM Acceptance Matrix
 
 ### Repeatable lifecycle run
 
-Use a disposable Windows VM, the actual shipped entry point and a synthetic data marker. Save the clean snapshot and a second snapshot after a successful baseline install with the marker. Restore the stated starting point before each case. Inject faults only in isolated test runs.
+Exercise [worker fault cases](worker.md#report-outcomes-and-test) with fakes first. Use a disposable Windows VM, the actual shipped entry point and a synthetic data marker. Save the clean snapshot and a second snapshot after a successful baseline install with the marker. Restore the stated starting point before each case. Inject faults only in isolated test runs.
 
 | Start and operation | Interruption to inject | Acceptance after recovery |
 | --- | --- | --- |
@@ -120,7 +120,7 @@ For each case, first run without interruption. Repeat with the fault and record 
 
 ## Release Evidence Template
 
-Summarize each release or handoff. Use anonymous snapshot labels and reviewed relative artifact names. Keep raw machine details local.
+Summarize each release or handoff. Use anonymous snapshot labels and reviewed relative artifact names. Keep raw machine details local. Follow the [optional feedback flow](preflight-and-prerequisites.md#optional-feedback-after-diagnosis) before sharing any generic lesson.
 
 ```text
 Source revision:       <git commit / tag>

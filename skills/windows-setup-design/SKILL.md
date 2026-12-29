@@ -13,10 +13,11 @@ Use this skill to design, build, review, or repair a Windows installer or update
 | --- | --- |
 | [references/architecture.md](references/architecture.md) | Native-first stack decisions, engine selection, UI/worker split, scope, identity, ARP, silent CLI and exit codes |
 | [references/microsoft-platform-standards.md](references/microsoft-platform-standards.md) | MSI Component Rules, `MsiHiddenProperties`/`SecureCustomProperties`/`MsiLockPermissionsEx`, DLL hijacking, Smart App Control/WDAC, WinGet, Intune `.intunewin`, Fluent 2/Mica |
-| [references/themes.md](references/themes.md) | Selecting or redesigning the wizard (14 concepts A–N: Light, Fluent 2 Mica, Dark, Enterprise, Maintenance, High Contrast, and six more), token presets, engine mapping, UIA/DPI/RTL |
+| [references/themes.md](references/themes.md) | 14 wizard concepts A-N, tokens, engine mapping, UIA/DPI/RTL |
 | [references/preflight-and-prerequisites.md](references/preflight-and-prerequisites.md) | [Installer Doctor](references/preflight-and-prerequisites.md#installer-doctor), ports, services, firewall, databases, readiness and recovery |
 | [references/packaging.md](references/packaging.md) | Compression benchmarking, Authenticode signing pipeline, MSI/custom single-file transactions, rollback, Restart Manager, repair, and uninstall |
 | [references/updater.md](references/updater.md) | Signed release feeds, secure downloads, ACL-locked staging, privilege boundaries, delta fallback, and updater verification |
+| [references/worker.md](references/worker.md) | Worker API, IPC, checkpoints, cancellation and outcomes |
 | [references/plan.md](references/plan.md) | Delivery, CLI checks, clean VM acceptance and release evidence |
 
 ## Core workflow

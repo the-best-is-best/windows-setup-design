@@ -8,9 +8,9 @@ These are original illustrative mockups (1200×780) for selecting layout shape, 
 
 | Concept | Best for | Preview |
 | --- | --- | --- |
-| **A · Guided sidebar** (Modern/Graphite-inspired) | Multi-step setup with roles, target location, network settings, or optional components | ![Guided sidebar](../assets/01-guided-sidebar.png) |
-| **B · Compact Fluent** (Surface/App Installer-inspired) | Small desktop apps or CLI tools with 1–3 simple choices (Recommended vs Custom) | ![Compact Fluent](../assets/02-compact-fluent.png) |
-| **C · Operational summary** (Serene/Spring-inspired) | Service, runtime, and database-heavy installs needing status rows and real download/commissioning progress | ![Operational summary](../assets/03-operational-summary.png) |
+| **A · Guided sidebar** | Multi-step setup with roles, target location, network settings, or optional components | ![Guided sidebar](../assets/01-guided-sidebar.png) |
+| **B · Compact Fluent** | Small desktop apps or CLI tools with 1–3 simple choices (Recommended vs Custom) | ![Compact Fluent](../assets/02-compact-fluent.png) |
+| **C · Operational summary** | Service, runtime, and database-heavy installs needing status rows and real download/commissioning progress | ![Operational summary](../assets/03-operational-summary.png) |
 | **D · Fluent 2 Mica** (Windows 11 / WinUI 3 Light) | Modern consumer or commercial Windows 11 apps using Mica backdrop, publisher pill, `InfoBar`, and toggles | ![Fluent 2 Mica](../assets/04-fluent-mica-win11.png) |
 | **E · Midnight Fluent Dark** (Windows 11 Dark) | Developer tools, creative suites, IDEs, and GPU-accelerated apps (respects OS Dark Mode) | ![Midnight Fluent Dark](../assets/05-midnight-fluent-dark.png) |
 | **F · Enterprise Feature Tree** (IT-ready MSI) | Managed enterprise installs needing component hierarchy, scope badge, explicit disk cost, and silent CLI hint | ![Enterprise Feature Tree](../assets/06-enterprise-feature-tree.png) |
@@ -104,7 +104,7 @@ Keep the existing working engine and map the chosen layout natively rather than 
 
 | Engine | A · Sidebar | B · Compact | C · Summary | D / E · Fluent 2 Light & Dark | F · Enterprise Tree | G · Maintenance | H · High Contrast |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| **Advanced Installer** | Modern / Graphite / Azure | Surface / App Installer | Serene / Spring | WinUI / Enhanced UI Light & Dark | FeatureTree dialog set | MaintenanceWelcomeDlg | OS system theme brushes |
+| **Configurable dialog engine** | Step list | Single page | Status rows | System light/dark styles | Feature tree | Maintenance dialog | System brushes |
 | **WiX (v5/v7)** | `WixUI_InstallDir` / custom BA | Burn custom BA | Burn chain state BA | Burn WinUI 3 / WPF / WebView2 BA | `WixUI_FeatureTree` | `MaintenanceTypeDlg` | Forced-colors / `SystemColors` |
 | **NSIS (v3.08+)** | `MUI2` + sidebar bitmap | Compact `nsDialogs` | Enhanced `InstFiles` list | Custom dark/light skin + `nsDialogs` | `MUI2` Components page | Custom maintenance page | Avoid hardcoded colors; native controls |
 | **Inno Setup** | `WizardStyle=modern` | Streamlined modern pages | Pascal status checklist | Modern + dark-aware styles | `Types`/`Components` tree | Dedicated repair/uninstall entry | Native Win32 system palette |
@@ -128,9 +128,9 @@ Keep the existing working engine and map the chosen layout natively rather than 
 - Use UTF-8 / Unicode (`Unicode true` in NSIS) and verify English + at least one RTL language when internationalized.
 - Show real downloaded/copied **bytes and percentage** when total length is known, and stage label + indeterminate indicator when unknown. Keep Cancel safe and responsive.
 
-## Visual Inspiration & Attribution
+## Design references
 
-- [Advanced Installer Themes Gallery](https://www.advancedinstaller.com/themes.html) · [UI Themes Docs](https://docs.advancedinstaller.com/ui-themes.html) · [Screenshot Gallery](https://www.advancedinstaller.com/gallery.html) · [Enhanced UI & WinUI](https://docs.advancedinstaller.com/enhanced-ui.html)
+- [Additional documentation consulted](architecture.md#additional-sources)
 - Microsoft Learn: [Mica Material](https://learn.microsoft.com/en-us/windows/apps/design/style/mica) · [Apply Mica in Win32](https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/apply-mica)
 
-These are design references only — do **not** copy proprietary assets or require a vendor license to use this skill. Recheck vendor documentation before proposing edition- or version-specific features.
+Use original or licensed assets. Verify version and edition support before choosing engine-specific features.

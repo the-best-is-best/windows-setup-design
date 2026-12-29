@@ -4,7 +4,7 @@ Validate target readiness **before** elevating privileges or mutating the machin
 
 ## 1. System Launch Conditions
 
-Check these before showing destructive options or starting extraction (aligns with Advanced Installer [System Launch Conditions](https://www.advancedinstaller.com/user-guide/system-launch-conditions.html) and [Software Launch Conditions](https://www.advancedinstaller.com/user-guide/software-launch-conditions.html)):
+Check these before showing destructive options or starting extraction.
 
 - **OS version & build:** Verify minimum Windows version/build (e.g., Windows 10 22H2 / Windows 11 / Server 2019+) using the real OS build check, not shimmed compatibility values.
 - **CPU architecture:** Distinguish x64, ARM64, and x86 explicitly (watch WOW64 registry/filesystem redirection when a 32-bit bootstrapper runs on 64-bit Windows).
@@ -15,7 +15,7 @@ Check these before showing destructive options or starting extraction (aligns wi
 
 ## 2. Prerequisite Lifecycle Taxonomy
 
-Classify each external dependency by **when** it is needed (aligned with Advanced Installer [Prerequisites](https://www.advancedinstaller.com/user-guide/prerequisite-installation.html)):
+Classify each external dependency by **when** it is needed.
 
 | Phase | When to use | Examples |
 | --- | --- | --- |
@@ -88,11 +88,11 @@ For server, daemon, or local-API applications:
 - **TCP/UDP port validation:**
   1. Validate syntax and allowed range (`1–65535`, avoiding privileged/ephemeral collisions where relevant).
   2. Decide who owns the endpoint. For reuse, verify the existing listener and authenticated service health as described under [readiness and recovery](#readiness-and-recovery). For a remote client, test connectivity to the selected endpoint. Neither case requires a free local port.
-  3. For a new local listener, inspect active listeners **and** perform a bind probe (also listen for TCP) on the exact target address family and interface (IPv4/IPv6/loopback vs wildcard) — analogous to Advanced Installer's `CheckFreeTCPPort` / `GetFreeTCPPort` custom actions.
+  3. For a new local listener, inspect active listeners **and** perform a bind probe (also listen for TCP) on the exact target address family and interface (IPv4/IPv6, loopback or wildcard).
   4. On conflict, identify the blocking state clearly and let the user pick/confirm a free alternative before mutation.
   5. **TOCTOU recheck:** Re-probe immediately before configuring or starting the service; handle bind failure gracefully if another process grabbed the port between wizard validation and execution.
 - **Windows Services (SCM):**
-  - Align with [Advanced Installer Services](https://www.advancedinstaller.com/user-guide/services.html) patterns: explicit install/start/stop/delete Control Operations tied to install, upgrade, and uninstall phases.
+  - Define when to install, start, stop and remove each owned service during installation, upgrade and uninstall.
   - Prefer least-privilege service accounts (`NT SERVICE\<ServiceName>` virtual account, or `LocalService`/`NetworkService`) over `LocalSystem` unless elevated privileges are genuinely required.
   - Configure recovery actions (restart on crash with backoff) and verify actual service state **and** application endpoint health (HTTP/named-pipe/TCP readiness), not merely SCM `Running`.
 - **Windows Firewall rules:**

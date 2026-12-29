@@ -11,7 +11,7 @@ When optimizing package size, benchmark promising codecs on the **exact same ver
 | Codec / Mode | Typical use | Tradeoff |
 | --- | --- | --- |
 | **CAB (`MSZIP` / `LZX`)** | Native MSI media (single or multi-volume CAB) | Native Windows Installer support; `LZX` compresses smaller than `MSZIP` with slightly slower extraction |
-| **LZMA / LZMA2 (solid)** | Advanced Installer Single EXE, NSIS `SetCompressor /SOLID lzma`, Inno `lzma2/ultra64` | Smallest single-file download for similar binaries; **slower random access & higher extraction RAM** |
+| **LZMA / LZMA2 (solid)** | Single-file EXE packages, NSIS `SetCompressor /SOLID lzma`, Inno `lzma2/ultra64` | Can reduce download size for similar binaries, with **slower random access & higher extraction RAM** |
 | **Zstd (streaming tar)** | Custom native single-file bootstrappers | Very fast extraction with strong ratio and low bounded streaming memory |
 | **ZIP (Deflate)** | Universal archival / quick dev builds | Fast, widely supported, usually larger output on large executable payloads |
 
@@ -45,7 +45,7 @@ Unsigned binaries are more likely to trigger Windows SmartScreen warnings (Smart
 ## 3. Installation Transactions, Rollback & Restart Manager
 
 ### A. Windows Installer (MSI) transaction model
-Understand the four custom action execution phases (see [Windows Installer Rollback](https://learn.microsoft.com/windows/win32/msi/rollback-installation) and [Advanced Installer Custom Actions](https://www.advancedinstaller.com/user-guide/custom-actions.html)):
+Understand the four custom action execution phases (see [Windows Installer Rollback](https://learn.microsoft.com/windows/win32/msi/rollback-installation)):
 
 | Phase | Purpose | System mutation? | Access to properties |
 | --- | --- | --- | --- |

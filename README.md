@@ -17,7 +17,7 @@ From engine selection and Fluent 2 Wizard design to Microsoft-hardened packaging
 
 ## What it covers
 
-- **Architecture & engine selection:** objective tradeoffs across MSI (WiX v5/v7, Advanced Installer), EXE bootstrappers (Burn), NSIS, Inno Setup, MSIX + `.appinstaller`, and custom native setups — plus install scope, identity, ARP contracts, silent CLI flags, and exit codes.
+- **Architecture & engine selection:** objective tradeoffs across MSI (including WiX v5/v7), EXE bootstrappers (Burn), NSIS, Inno Setup, MSIX + `.appinstaller`, and custom native setups — plus install scope, identity, ARP contracts, silent CLI flags, and exit codes.
 - **Microsoft platform standards:** MSI Component Rules, `SecureCustomProperties`, `MsiHiddenProperties`, `MsiLockPermissionsEx`, DLL hijacking defense (`SetDefaultDllDirectories`), Smart App Control / App Control for Business (WDAC) full-binary signing, SmartScreen/MOTW, **WinGet** manifests, **Intune Win32** (`.intunewin` / Session 0), and **Fluent 2 / WinUI 3** tokens.
 - **14 original themes & accessibility:** Light, Fluent 2 Mica, Dark, Enterprise Feature Tree, Maintenance Hub, High Contrast, and six more (adaptive, Arabic RTL, update notes, server console, branded one-click, error recovery) — with semantic token presets, engine mapping, UIA/Narrator, keyboard navigation, `PerMonitorV2` DPI scaling, and RTL localization.
 - **Prerequisites & preflight validation:** launch conditions, authoritative detection rules, secure HTTPS prerequisite downloads, TCP port bind/recheck probes, least-privilege services, firewall rules, and database-backed multi-role safety.
@@ -96,7 +96,7 @@ flowchart LR
     F --> H[Update or repair preserves data]
 ```
 
-The agent adapts this workflow to your existing installer (WiX/MSI, Burn, NSIS, Inno Setup, MSIX, Advanced Installer, or custom native setup) and does **not** rewrite an already-working engine just to change appearance.
+The agent adapts this workflow to your existing installer (WiX/MSI, Burn, NSIS, Inno Setup, MSIX, or custom native setup) and does **not** rewrite an already-working engine just to change appearance.
 
 ## Skill contents
 
@@ -112,6 +112,8 @@ The agent adapts this workflow to your existing installer (WiX/MSI, Burn, NSIS, 
 | [worker.md](skills/windows-setup-design/references/worker.md) | Transactional worker interface, recovery and test cases |
 | [plan.md](skills/windows-setup-design/references/plan.md) | End-to-end workflow, PowerShell verification commands, clean-VM matrix, evidence template |
 | [assets/](skills/windows-setup-design/assets/) | 14 original 1200×780 UI concept mockups (`01`–`14`), HTML sources in `assets/source/` |
+
+For an installation failure, start with [Installer Doctor](skills/windows-setup-design/references/preflight-and-prerequisites.md#installer-doctor). Review proposed repairs individually. If the skill missed a reusable lesson, you can preview a [redacted issue draft](.github/ISSUE_TEMPLATE/skill-gap.md) and decide whether to share it. Nothing is submitted automatically.
 
 ## Validation vs. real Windows testing
 
@@ -131,6 +133,6 @@ Ideas, new theme concepts, engine examples, corrections, accessibility checks, a
 
 ## Credits & license
 
-Informed by official platform and vendor documentation — Microsoft Learn ([MSI Rollback](https://learn.microsoft.com/windows/win32/msi/rollback-installation), [Restart Manager](https://learn.microsoft.com/windows/win32/rstmgr/restart-manager-portal), [High DPI](https://learn.microsoft.com/windows/win32/hidpi/high-dpi-desktop-application-development-on-windows), [Artifact Signing](https://learn.microsoft.com/azure/artifact-signing/overview), [Smart App Control](https://learn.microsoft.com/en-us/windows/security/application-control/smart-app-control/smart-app-control), [App Control for Business](https://learn.microsoft.com/en-us/windows/security/application-control/app-control-for-business/app-control-for-business), [WinGet](https://learn.microsoft.com/en-us/windows/package-manager/winget/), [Intune Win32](https://learn.microsoft.com/en-us/mem/intune/apps/app-win32-app-management), [Mica](https://learn.microsoft.com/en-us/windows/apps/design/style/mica), [MSIX App Installer](https://learn.microsoft.com/windows/msix/package/install-update-app-installer)), [Advanced Installer User Guide](https://docs.advancedinstaller.com/index.html) and [Themes](https://www.advancedinstaller.com/themes.html), [WiX Toolset](https://docs.firegiant.com/wix/reference/elements/bundle/), [NSIS](https://nsis.sourceforge.io/Docs/), [Inno Setup](https://jrsoftware.org/ishelp/), and the public MIT-licensed [tauri-windows-installer](https://github.com/Gussy/tauri-windows-installer).
+Informed by official platform and vendor documentation — Microsoft Learn ([MSI Rollback](https://learn.microsoft.com/windows/win32/msi/rollback-installation), [Restart Manager](https://learn.microsoft.com/windows/win32/rstmgr/restart-manager-portal), [High DPI](https://learn.microsoft.com/windows/win32/hidpi/high-dpi-desktop-application-development-on-windows), [Artifact Signing](https://learn.microsoft.com/azure/artifact-signing/overview), [Smart App Control](https://learn.microsoft.com/en-us/windows/security/application-control/smart-app-control/smart-app-control), [App Control for Business](https://learn.microsoft.com/en-us/windows/security/application-control/app-control-for-business/app-control-for-business), [WinGet](https://learn.microsoft.com/en-us/windows/package-manager/winget/), [Intune Win32](https://learn.microsoft.com/en-us/mem/intune/apps/app-win32-app-management), [Mica](https://learn.microsoft.com/en-us/windows/apps/design/style/mica), [MSIX App Installer](https://learn.microsoft.com/windows/msix/package/install-update-app-installer)), [additional documentation consulted](skills/windows-setup-design/references/architecture.md#additional-sources), [WiX Toolset](https://docs.firegiant.com/wix/reference/elements/bundle/), [NSIS](https://nsis.sourceforge.io/Docs/), [Inno Setup](https://jrsoftware.org/ishelp/), and the public MIT-licensed [tauri-windows-installer](https://github.com/Gussy/tauri-windows-installer).
 
 This project is independent, contains no proprietary binaries/assets, and does not claim compatibility with or endorsement by any vendor or upstream project. The skill and its original illustrative assets are released under the [MIT License](LICENSE).

@@ -22,7 +22,7 @@ Measure and record for each candidate:
 
 ## 2. Authenticode Code Signing Pipeline
 
-Unsigned binaries trigger Windows SmartScreen warnings and break MSIX entirely (MSIX **requires** a trusted signature). Follow **inner-before-outer** signing order so nested digests remain valid:
+Unsigned binaries are more likely to trigger Windows SmartScreen warnings (SmartScreen checks downloaded files against lists of reported and well-known files, see [Microsoft Defender SmartScreen](https://learn.microsoft.com/en-us/windows/security/operating-system-security/virus-and-threat-protection/microsoft-defender-smartscreen/)) and break MSIX entirely (MSIX **requires** a trusted signature). Follow **inner-before-outer** signing order so nested digests remain valid:
 
 1. **Sign inner payloads first:** Application EXEs, DLLs, helper workers, generated **uninstallers** (NSIS v3.08+ `!uninstfinalize`, Inno Setup `SignTool` directive), and any inner `.msi` packages.
 2. **Assemble outer package:** Embed signed payloads into the MSI, WiX Burn bundle, NSIS/Inno EXE, or custom bootstrapper.

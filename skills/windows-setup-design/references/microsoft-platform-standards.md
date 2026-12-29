@@ -35,7 +35,7 @@ Elevated installers, bootstrappers, and native custom actions launched from `Dow
 - Avoid generating unsigned temporary scripts or binaries at runtime; strict SAC/WDAC policies block them even when launched by a signed installer.
 
 ### SmartScreen & Mark of the Web (MOTW)
-- Browsers and mail clients attach the `Zone.Identifier` alternate data stream (MOTW) to downloaded installers, triggering SmartScreen reputation checks.
+- Browsers and mail clients attach the `Zone.Identifier` alternate data stream (MOTW) to downloaded installers. Per [Microsoft Defender SmartScreen](https://learn.microsoft.com/en-us/windows/security/operating-system-security/virus-and-threat-protection/microsoft-defender-smartscreen/), SmartScreen checks downloaded files against lists of reported malicious files and well-known files, and shows a caution alert for a dangerous file type that is not well-known.
 - Build reputation by keeping a **consistent publisher signing identity**, valid RFC 3161 timestamps, and clean telemetry.
 - **Never** programmatically strip MOTW or instruct end users to disable SmartScreen / Defender.
 

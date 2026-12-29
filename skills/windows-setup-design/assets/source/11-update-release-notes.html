@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="contrast-pairs" content="#1A2024/#FFFFFF;#3B4652/#FFFFFF;#FFFFFF/#0067C0;#0F7B46/#FFFFFF;#1A2024/#F3F6FA">
+<title>Theme K - Update and Release Notes</title>
+<style>
+html,body{margin:0;width:1200px;height:780px;overflow:hidden;font-family:'Segoe UI Variable Text','Segoe UI',sans-serif;background:#F3F6FA;color:#1A2024}
+.win{margin:40px;background:#FFFFFF;border:1px solid #C9D3DE;border-radius:8px;height:700px;box-sizing:border-box;display:flex;flex-direction:column}
+header{padding:28px 36px;border-bottom:1px solid #E1E7EE}
+h1{margin:0;font-size:28px;font-weight:600}
+.meta{margin-top:6px;font-size:15px;color:#3B4652}
+.body{display:grid;grid-template-columns:1fr 1fr;gap:28px;padding:28px 36px;flex:1}
+h2{font-size:18px;margin:0 0 12px;font-weight:600}
+ul{margin:0;padding-left:20px;font-size:16px;line-height:1.8;color:#1A2024}
+.card{border:1px solid #C9D3DE;border-radius:8px;padding:18px;font-size:15px;line-height:1.6}
+.ok{color:#0F7B46;font-weight:600}
+.opt{display:flex;gap:10px;align-items:center;margin-top:12px}
+footer{padding:18px 36px;border-top:1px solid #E1E7EE;display:flex;gap:12px;justify-content:flex-end}
+.btn{border:0;border-radius:4px;padding:10px 22px;font-size:15px;font-weight:600;background:#0067C0;color:#FFFFFF}
+.btn.sec{background:#FFFFFF;color:#1A2024;border:1px solid #8A96A3}
+</style></head>
+<body>
+<section class="win" aria-label="Update available">
+  <header>
+    <h1>Update available: Example Workspace 2.4.1</h1>
+    <div class="meta">Installed: 2.4.0 · Download: 38 MB · Publisher: Example Corp</div>
+  </header>
+  <div class="body">
+    <div>
+      <h2>What's new</h2>
+      <ul>
+        <li>Faster project sync</li>
+        <li>Fixed a crash when exporting reports</li>
+        <li>Security fix: updated the bundled runtime</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Before you update</h2>
+      <div class="card">
+        <p class="ok">✓ Your data and settings are kept.</p>
+        <p>The update is verified with its publisher signature before it is installed.</p>
+        <div class="opt"><input type="checkbox" checked id="keep"><label for="keep">Keep my data (recommended)</label></div>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <button class="btn sec">Remind me later</button>
+    <button class="btn">Install update</button>
+  </footer>
+</section>
+</body></html>

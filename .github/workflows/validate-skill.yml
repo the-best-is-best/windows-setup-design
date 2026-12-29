@@ -1,0 +1,84 @@
+name: Validate Skill
+
+on:
+  pull_request:
+  push:
+    branches: [main, 'feat/**']
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validate SKILL.md, links, PNG assets, example fields, and hygiene
+        run: python3 .github/scripts/validate_skill.py
+
+      - name: Test validator against valid and invalid fixtures
+        run: python3 -B .github/scripts/test_validator.py
+
+      - name: Check PowerShell code block syntax (AST parse only, no execution)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $mdFiles = Get-ChildItem -Recurse -Filter '*.md' | Where-Object { $_.FullName -notmatch '[\\/]\.git[\\/]' }
+          $blockCount = 0
+          $parseErrors = @()
+          foreach ($f in $mdFiles) {
+            $text = Get-Content -Raw -Encoding UTF8 $f.FullName
+            $matches = [regex]::Matches($text, '(?s)```powershell\s*\r?\n(.*?)\r?\n```')
+            foreach ($m in $matches) {
+              $blockCount++
+              $tokens = $null
+              $errs = $null
+              [void][System.Management.Automation.Language.Parser]::ParseInput($m.Groups[1].Value, [ref]$tokens, [ref]$errs)
+              foreach ($e in $errs) {
+                $parseErrors += "$($f.Name): $($e.Message)"
+              }
+            }
+          }
+          Write-Host "PowerShell blocks syntax-checked: $blockCount"
+          if ($parseErrors.Count -gt 0) {
+            $parseErrors | ForEach-Object { Write-Error $_ }
+            exit 1
+          }
+
+  windows-examples:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run read-only examples on Windows PowerShell
+        shell: powershell
+        run: ./.github/scripts/test_examples.ps1
+      - name: Run read-only examples on PowerShell Core
+        shell: pwsh
+        run: ./.github/scripts/test_examples.ps1 -SignedFile "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+
+  compile-only:
+    runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [wix, inno, nsis]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Provision WiX 5 in runner scratch space
+        if: matrix.engine == 'wix'
+        shell: pwsh
+        run: dotnet tool install wix --version 5.0.2 --tool-path "$env:RUNNER_TEMP/wix-tools" --allow-roll-forward
+      - name: Compile with inert text payload only
+        shell: pwsh
+        run: ./.github/scripts/compile_examples.ps1 -Engine '${{ matrix.engine }}'

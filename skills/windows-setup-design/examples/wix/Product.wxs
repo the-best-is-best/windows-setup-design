@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  STARTER ONLY. Replace every placeholder GUID with your own stable values:
+  UpgradeCode never changes across releases; the component GUID is stable per component.
+  Compile with: wix build Product.wxs -arch x64   (WiX v5 syntax; check the version you pin)
+  CI targets MSI compilation only. Sign the MSI after building.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Example Workspace" Manufacturer="Example Corp" Version="2.4.0.0"
+           UpgradeCode="PUT-YOUR-UPGRADE-GUID-HERE" Scope="perMachine" InstallerVersion="500">
+    <MajorUpgrade DowngradeErrorMessage="A newer version is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Feature Id="Main" Title="Example Workspace" Level="1">
+      <ComponentGroupRef Id="AppFiles" />
+    </Feature>
+
+    <StandardDirectory Id="ProgramFiles6432Folder">
+      <Directory Id="INSTALLFOLDER" Name="Example Workspace" />
+    </StandardDirectory>
+
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <!-- One executable per component; the executable is the KeyPath. -->
+      <Component Id="cmpExampleExe" Guid="PUT-STABLE-COMPONENT-GUID-HERE">
+        <File Id="filExampleExe" Source="payload\Example.exe" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+  </Package>
+</Wix>

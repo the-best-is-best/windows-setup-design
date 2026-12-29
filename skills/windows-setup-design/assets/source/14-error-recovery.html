@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="contrast-pairs" content="#1A2024/#FFFFFF;#3B4652/#FFFFFF;#8A1C12/#FFFFFF;#FFFFFF/#B42318;#FFFFFF/#0067C0">
+<title>Theme N - Error and Recovery</title>
+<style>
+html,body{margin:0;width:1200px;height:780px;overflow:hidden;font-family:'Segoe UI Variable Text','Segoe UI',sans-serif;background:#F3F6FA;color:#1A2024}
+.win{margin:40px auto;width:880px;background:#FFFFFF;border:1px solid #C9D3DE;border-radius:8px;box-sizing:border-box;padding:36px 40px;display:flex;flex-direction:column;gap:18px}
+.banner{border-left:4px solid #B42318;background:#FDECEA;color:#8A1C12;padding:14px 18px;border-radius:4px;font-size:16px;font-weight:600}
+h1{margin:0;font-size:26px;font-weight:600}
+p{margin:0;font-size:16px;line-height:1.6;color:#1A2024}
+.muted{color:#3B4652}
+.steps{margin:0;padding-left:22px;font-size:16px;line-height:1.8}
+.log{font-family:'Cascadia Mono',Consolas,monospace;font-size:14px;background:#F3F6FA;border:1px solid #C9D3DE;border-radius:4px;padding:12px 14px;color:#1A2024}
+.actions{display:flex;gap:12px;justify-content:flex-end;margin-top:8px}
+.btn{border:0;border-radius:4px;padding:10px 22px;font-size:15px;font-weight:600;background:#0067C0;color:#FFFFFF}
+.btn.sec{background:#FFFFFF;color:#1A2024;border:1px solid #8A96A3}
+</style></head>
+<body>
+<section class="win" aria-label="Installation failed">
+  <div class="banner" role="alert">✕ Setup could not finish. Nothing was left half-installed: the previous version was restored.</div>
+  <h1>Setup stopped while copying files</h1>
+  <p class="muted">Cause: the file Example.exe was in use by another program.</p>
+  <ol class="steps">
+    <li>Close Example Workspace and any tray icon for it.</li>
+    <li>Press Retry. Your data and settings were not changed.</li>
+    <li>If it fails again, open the log and send it to support.</li>
+  </ol>
+  <div class="log">Log: C:\ProgramData\Example\logs\install.log · Exit code 1618</div>
+  <div class="actions">
+    <button class="btn sec">View log</button>
+    <button class="btn sec">Cancel</button>
+    <button class="btn">Retry</button>
+  </div>
+</section>
+</body></html>

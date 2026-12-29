@@ -2,6 +2,18 @@
 
 Choose the simplest packaging format that satisfies the product's deployment, privilege, service, and update requirements. Preserve an already-working installer engine unless a documented requirement cannot be met by it.
 
+## Start with the existing project
+
+Trace the shipped entry point, build command, UI toolkit, package identity, privileged operations and upgrade path. Record the smallest change that meets the requirement and one regression test for the existing maintenance path.
+
+| Request | First choice | Reason to reconsider |
+| --- | --- | --- |
+| Refresh a working wizard | Keep its toolkit and engine. Change views and bind them to actual worker stages. | Demonstrated accessibility or deployment limitation |
+| Add a prerequisite to an existing package | Use the current chain or native worker and preserve package identity. | Engine cannot express required detection, reboot or recovery behavior |
+| Build a new installer | Apply the matrix below. Prefer built-in engine actions and existing language bindings to OS APIs. | Choose a custom worker only for requirements the engine cannot cover |
+
+Keep choices and progress in the UI. The worker validates scope, paths and payloads independently, owns mutations and checkpoints, and returns stage, result code and next action to both interactive and silent callers. Use the engine's existing privilege boundary where possible. Compare alternatives with the [same verified payload](packaging.md).
+
 ## Engine & Package Format Decision Matrix
 
 | Format / Engine | Best for | Native strengths | Key pitfalls & constraints |

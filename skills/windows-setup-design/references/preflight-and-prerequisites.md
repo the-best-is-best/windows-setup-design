@@ -87,9 +87,10 @@ For server, daemon, or local-API applications:
 
 - **TCP/UDP port validation:**
   1. Validate syntax and allowed range (`1–65535`, avoiding privileged/ephemeral collisions where relevant).
-  2. Inspect active listeners **and** perform a real bind/listen probe on the exact target address family and interface (IPv4/IPv6/loopback vs wildcard) — analogous to Advanced Installer's `CheckFreeTCPPort` / `GetFreeTCPPort` custom actions.
-  3. On conflict, identify the blocking state clearly and let the user pick/confirm a free alternative before mutation.
-  4. **TOCTOU recheck:** Re-probe immediately before configuring or starting the service; handle bind failure gracefully if another process grabbed the port between wizard validation and execution.
+  2. Decide who owns the endpoint. For reuse, verify the existing listener and authenticated service health as described under [readiness and recovery](#readiness-and-recovery). For a remote client, test connectivity to the selected endpoint. Neither case requires a free local port.
+  3. For a new local listener, inspect active listeners **and** perform a bind probe (also listen for TCP) on the exact target address family and interface (IPv4/IPv6/loopback vs wildcard) — analogous to Advanced Installer's `CheckFreeTCPPort` / `GetFreeTCPPort` custom actions.
+  4. On conflict, identify the blocking state clearly and let the user pick/confirm a free alternative before mutation.
+  5. **TOCTOU recheck:** Re-probe immediately before configuring or starting the service; handle bind failure gracefully if another process grabbed the port between wizard validation and execution.
 - **Windows Services (SCM):**
   - Align with [Advanced Installer Services](https://www.advancedinstaller.com/user-guide/services.html) patterns: explicit install/start/stop/delete Control Operations tied to install, upgrade, and uninstall phases.
   - Prefer least-privilege service accounts (`NT SERVICE\<ServiceName>` virtual account, or `LocalService`/`NetworkService`) over `LocalSystem` unless elevated privileges are genuinely required.
@@ -108,6 +109,33 @@ For apps that integrate an external database or backend engine (e.g., PostgreSQL
 - **Zero installer-side credential leakage:** Never pass database superuser or app passwords via command-line flags or write them into setup logs. Prefer local peer/SSPI/private option file setup when initializing.
 - **Application-owned commissioning** uses the app UI/API for initial account creation, login, licensing and pairing. Setup may invoke it once the payload is ready. Verify all required steps before reporting overall success. Label optional onboarding separately and allow users to defer it.
 - **Data preservation:** Never recreate, reset, or drop a database on Update, Repair, or Keep Data uninstall. Keep database files outside the application binary directory; treat external databases as independent products during uninstall.
+
+## Installer Doctor
+
+Use this read-only triage checklist in the existing installer or support workflow. It requires no separate application.
+
+1. Identify the operation, role, execution context and last durable checkpoint. Compare the first failed stage with its expected postcondition. Keep the underlying OS or vendor error separate from later cleanup errors. Mark an unproven cause as unknown.
+2. Recheck authoritative state without changing it. Distinguish a denied observation from a confirmed mismatch. Show the same stage, stable code and safe next action in the UI and silent report.
+3. Offer Resume only when the protected journal matches the transaction, generation, role, scope and payload hashes, required protected state remains available and the next step is safe to repeat. Revalidate live ownership and readiness first where applicable. Otherwise hold for explicit recovery. A report alone never authorizes mutation.
+
+Example shareable record for an inconclusive ownership check. Export only reviewed fields with fixed values or codes. Keep raw logs, paths, command lines, identifiers, endpoints, accounts, tokens and secrets local.
+
+```json
+{
+  "case": "owner-check-denied",
+  "operation": "fresh",
+  "context": "elevated-worker",
+  "checkpoint": "vendor-installed",
+  "stage": "listener-verification",
+  "expected": "verified-service-owner",
+  "observed": "image-query-denied-and-alternate-inconclusive",
+  "code": "OWNER_UNVERIFIED",
+  "failure": "ownership-unproven",
+  "underlying_cause": "unknown",
+  "resume_allowed": false,
+  "next_action": "verify-owner-in-worker-context"
+}
+```
 
 ## Readiness and recovery
 

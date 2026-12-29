@@ -4,7 +4,7 @@ Use this workflow to plan, implement, and verify a Windows installer on an appro
 
 ## Reusable 8-Step Workflow
 
-1. **Scope & appearance.** Confirm app archetype (desktop, CLI, enterprise MSI, MSIX, or service/database), target OS/architectures, install scope (`per-user` / `per-machine` / dual-scope), data directories, prerequisites, and maintenance modes. Pick an engine via [architecture.md](architecture.md) and a visual concept (A–H) via [themes.md](themes.md). Define acceptance criteria before editing code.
+1. **Scope & appearance.** Confirm app archetype (desktop, CLI, enterprise MSI, MSIX, or service/database), target OS/architectures, install scope (`per-user` / `per-machine` / dual-scope), data directories, prerequisites, and maintenance modes. Preserve the existing [stack](architecture.md#start-with-the-existing-project) and chosen style. For new UI or an explicit redesign, use [themes A-N](themes.md). Define acceptance criteria before editing code.
 2. **Preflight & launch conditions.** Implement OS/arch/scope/disk/path/reboot/lock checks, authoritative prerequisite detection, and (if applicable) TCP port bind probes with TOCTOU recheck per [preflight-and-prerequisites.md](preflight-and-prerequisites.md). Report actionable errors before elevation or mutation.
 3. **Package & sign.** Inventory only required binaries, resources, and licenses. Benchmark compression on identical payloads if optimizing size, generate deterministic manifests/digests, sign inner payloads (including uninstallers) before assembling and signing the outer package per [packaging.md](packaging.md).
 4. **Fresh install.** Run cleanly inside an **approved isolated VM**. Handle offline/cancel/corrupt media safely for online prerequisites, run unattended without secrets on CLI/logs, register ARP/shortcuts accurately, and verify actual executable/service/endpoint readiness before marking committed.
@@ -69,9 +69,22 @@ Additional static tools (when available):
 - **WiX build check (v5 or v7):** Compile `.wxs` with `wix build` against the pinned WiX version before shipping. For WiX v7+, the EULA must be accepted by the build owner (see [architecture.md](architecture.md)).
 - **WinGet manifest validation:** Run `winget validate --manifest <dir>` against generated manifests.
 - **PE manifest inspection:** Confirm `requestedExecutionLevel` (`asInvoker` vs `requireAdministrator`) and `dpiAwareness` (`PerMonitorV2`) match the intended scope and UI behavior.
-- **Clean VM / Sandbox testing:** Always revert to a clean snapshot before each Fresh/Upgrade/Rollback test run (see [Advanced Installer VM Testing](https://www.advancedinstaller.com/user-guide/tutorial-run-in-vm.html)). Windows Sandbox is useful for quick smoke tests of non-rebooting installs; Hyper-V/VMware snapshots are required for reboot (`3010`), service, and multi-session tests.
+- **Clean VM / Sandbox testing:** Restore the correct starting snapshot before each independent test run (see [Advanced Installer VM Testing](https://www.advancedinstaller.com/user-guide/tutorial-run-in-vm.html)). Windows Sandbox is useful for quick smoke tests of non-rebooting installs; Hyper-V/VMware snapshots are required for reboot (`3010`), service, and multi-session tests.
 
 ## Minimum Clean-VM Acceptance Matrix
+
+### Repeatable lifecycle run
+
+Use a disposable Windows VM, the actual shipped entry point and a synthetic data marker. Save the clean snapshot and a second snapshot after a successful baseline install with the marker. Restore the stated starting point before each case. Inject faults only in isolated test runs.
+
+| Start and operation | Interruption to inject | Acceptance after recovery |
+| --- | --- | --- |
+| Clean / Fresh | Stop after prerequisite setup, before recording success | Reconcile actual state, avoid duplicate setup and verify required commissioning |
+| Baseline / Update | Stop after file replacement, before commit | Complete one verified generation or restore the prior one. Verify the marker and launch |
+| Baseline with one missing managed file / Repair | Stop during restoration | Repeat repair safely, verify hashes and a single registration, preserve the marker |
+| Baseline / Keep Data uninstall | Stop after removing one owned component | Reconcile remaining owned resources, preserve the marker and shared dependencies, verify reinstall can reuse data |
+
+For each case, first run without interruption. Repeat with the fault and record the [Installer Doctor](preflight-and-prerequisites.md#installer-doctor) result before recovery. Confirm the actual final state, UI and exit status agree. A reboot-required result stays pending until verified after reboot. A blocked recovery can pass a negative test without counting as a successful installation.
 
 ### Core matrix (all Windows installers)
 
@@ -102,12 +115,12 @@ Additional static tools (when available):
 | Compatible running DB/service exists | No download; existing service/port reused safely |
 | Stopped, too-old, or ambiguous DB/service | Pauses with actionable choice; no silent upgrade, overwrite, or cleanup |
 | Client / endpoint-only role | No database engine installed and no server inbound firewall rule created |
-| Preferred TCP port busy | Conflict reported before mutation; user picks/confirms free port; TOCTOU recheck before bind |
+| New local listener blocked by another owner | Conflict reported before mutation; user picks/confirms free port; TOCTOU recheck before bind |
 | App/API failure after Setup finishes | Diagnosed in owning app component; installer never resets database to hide app defects |
 
 ## Release Evidence Template
 
-Include this concise summary in every release PR or handoff report:
+Summarize each release or handoff. Use anonymous snapshot labels and reviewed relative artifact names. Keep raw machine details local.
 
 ```text
 Source revision:       <git commit / tag>
@@ -115,6 +128,8 @@ Artifact & SHA-256:    <filename> (<total MB>; launcher <MB>, payload <MB>) — 
 Signature verified:    <yes / unsigned dev build — publisher & RFC 3161 timestamp authority>
 Static / CI checks:    <frontmatter, link, schema, ICE, winget validate, AST results>
 VM test environment:   <Windows version/build, arch, isolated VM snapshot name, user privilege>
-Runtime verified:      <list exact matrix rows executed in VM and log paths>
+Build coverage:        <engine, compiler version, built / failed / skipped and reason>
+VM case:               <case, starting state, fault, expected vs observed, exit code, pass / fail / pending / untested>
+Evidence:              <redacted Doctor record, integrity counts and benchmark row where applicable>
 Not tested / gaps:     <explicitly list OS versions, scenarios, or signing checks NOT executed>
 ```

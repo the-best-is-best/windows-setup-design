@@ -20,6 +20,12 @@ Measure and record for each candidate:
 2. Cold extraction/install duration (seconds) on target baseline hardware/VM
 3. Peak RAM usage during extraction (MB) — avoid loading entire archives into memory
 
+Restore the same VM snapshot between trials. Time from confirmed Install to verified readiness and finalization. Separate download, extraction, worker and readiness time from user input or reboot waits. Compare installed immutable files with the signed payload inventory by relative name, length and SHA-256. Reject missing, unexpected or changed files in managed binary directories. Track mutable data separately.
+
+| Build / trial | Distributed bytes / online bytes | Install seconds / slowest stage | Peak MB | Managed files matched / expected | Unexpected files |
+| --- | --- | --- | --- | --- | --- |
+| Baseline or candidate | ... | ... | ... | ... | ... |
+
 ## 2. Authenticode Code Signing Pipeline
 
 Unsigned binaries are more likely to trigger Windows SmartScreen warnings (SmartScreen checks downloaded files against lists of reported and well-known files, see [Microsoft Defender SmartScreen](https://learn.microsoft.com/en-us/windows/security/operating-system-security/virus-and-threat-protection/microsoft-defender-smartscreen/)) and break MSIX entirely (MSIX **requires** a trusted signature). Follow **inner-before-outer** signing order so nested digests remain valid:

@@ -57,6 +57,10 @@ Additional static tools (when available):
 | --- | --- |
 | Fresh install (interactive) | Completes cleanly; ARP, Start Menu shortcut, icons, and installed hashes match; app launches |
 | Fresh install (silent CLI) | Zero modal dialogs; exit `0` (or `3010` when reboot genuinely needed); verbose log clean |
+| Session 0 / `SYSTEM` silent install (Intune) | Succeeds with no interactive desktop, user profile, or UI handles; detection rule matches verbatim |
+| WinGet manifest & ARP alignment | `DisplayName`, `DisplayVersion`, `Publisher`, `UpgradeCode`, and `QuietUninstallString` match manifest |
+| Smart App Control / WDAC signing audit | Every installed `.exe`, `.dll`, uninstaller, `.cat`, and `.ps1` carries a valid trusted signature & timestamp |
+| DLL preloading / hijacking check | Placing a dummy DLL in the installer's launch folder (`Downloads`/`%TEMP%`) is never loaded |
 | Standard-user launch (after per-machine install) | App runs and writes data to `%LOCALAPPDATA%` / authorized `%ProgramData%` without admin prompt |
 | In-place Update (`N` → `N+1`) & repeated Update | Reuses committed locations; preserves user data/config/accounts; exact new hashes; no duplicate ARP entries |
 | Repair (after deleting a managed binary) | Restores missing/corrupt binary and registrations; user data untouched |
@@ -66,7 +70,7 @@ Additional static tools (when available):
 | Uninstall (Keep Data default) | Stops/removes only owned binaries, shortcuts, owned services/firewall rules, ARP key; preserves data and shared runtimes |
 | Uninstall (Full Removal, explicit opt-in) | Removes owned app data only after confirmation; never deletes shared external runtimes/DBs |
 | Negative security checks | Corrupt/truncated payload, tampered hash, wrong publisher, untrusted signer, and offline failure all abort safely before mutation |
-| UI, DPI, RTL & Accessibility | Usable at 100/125/150/200% and 1280×720; pinned footer buttons; keyboard-only & Narrator pass; High Contrast legible |
+| UI, DPI, RTL & Accessibility | Usable at 100/125/150/200% and 1280×720; Light, Dark & Contrast Themes legible; keyboard-only & Narrator pass |
 
 ### Service & database-backed add-on matrix
 

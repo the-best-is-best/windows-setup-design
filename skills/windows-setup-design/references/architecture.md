@@ -40,6 +40,8 @@ Rules:
 - **Upgrade policy:** Use `<MajorUpgrade>` (WiX) or equivalent Upgrades rules to cleanly replace older versions, block unintended downgrades (`DowngradeErrorMessage`), and decide `AllowSameVersionUpgrades` deliberately (avoid shipping identical version strings with different binaries in production).
 - **Add/Remove Programs (`Uninstall`) contract:** Populate `DisplayName`, `DisplayVersion`, `Publisher`, `DisplayIcon`, `UninstallString`, `QuietUninstallString` (for silent enterprise removal), `ModifyPath` (when Modify/Repair is supported), `InstallLocation`, `EstimatedSize` (KB, DWORD), and `NoModify`/`NoRepair` accurately so Settings/Apps reflects real capabilities.
 
+For MSI Component Rules, `SecureCustomProperties`, `MsiHiddenProperties`, `MsiLockPermissionsEx`, WinGet manifests, Intune `.intunewin` detection, and Smart App Control/WDAC compliance, see [microsoft-platform-standards.md](microsoft-platform-standards.md).
+
 ## Unattended / Silent CLI & Exit Codes
 
 Enterprise deployment and automated acceptance testing require deterministic non-interactive execution with **zero modal dialogs**.
@@ -82,4 +84,7 @@ Use these official docs as reference patterns — do **not** copy proprietary co
   - [Restart Manager](https://learn.microsoft.com/windows/win32/rstmgr/restart-manager-portal)
   - [High DPI Desktop Development (`PerMonitorV2`)](https://learn.microsoft.com/windows/win32/hidpi/high-dpi-desktop-application-development-on-windows) · [Setting Default DPI Awareness](https://learn.microsoft.com/windows/win32/hidpi/setting-the-default-dpi-awareness-for-a-process)
   - [Azure Artifact Signing (Trusted Signing)](https://learn.microsoft.com/azure/artifact-signing/overview)
+  - [Smart App Control](https://learn.microsoft.com/en-us/windows/security/application-control/smart-app-control/smart-app-control) · [App Control for Business](https://learn.microsoft.com/en-us/windows/security/application-control/app-control-for-business/app-control-for-business)
+  - [WinGet](https://learn.microsoft.com/en-us/windows/package-manager/winget/) · [Intune Win32 App Management](https://learn.microsoft.com/en-us/mem/intune/apps/app-win32-app-management) · [Prepare a Win32 App](https://learn.microsoft.com/en-us/mem/intune/apps/apps-win32-prepare)
+  - [Mica Material](https://learn.microsoft.com/en-us/windows/apps/design/style/mica) · [Apply Mica in Win32](https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/apply-mica)
   - [MSIX App Installer](https://learn.microsoft.com/windows/msix/package/install-update-app-installer)

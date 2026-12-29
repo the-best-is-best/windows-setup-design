@@ -8,7 +8,7 @@
 [![Agent Skill](https://img.shields.io/badge/Agent%20Skill-SKILL.md-2563eb.svg)](skills/windows-setup-design/SKILL.md)
 [![Platform](https://img.shields.io/badge/Target-Windows-0078d4.svg)](#what-it-covers)
 
-From engine selection and Wizard design to signed packaging, verified updates, rollback, and clean uninstall.
+From engine selection and Fluent 2 Wizard design to Microsoft-hardened packaging, WinGet/Intune readiness, verified updates, rollback, and clean uninstall.
 
 </div>
 
@@ -17,22 +17,27 @@ From engine selection and Wizard design to signed packaging, verified updates, r
 ## What it covers
 
 - **Architecture & engine selection:** objective tradeoffs across MSI (WiX v4/v5, Advanced Installer), EXE bootstrappers (Burn), NSIS, Inno Setup, MSIX + `.appinstaller`, and custom native setups — plus install scope, identity, ARP contracts, silent CLI flags, and exit codes.
-- **Reusable themes, branding & accessibility:** declarative brand tokens, engine theme mapping, UI Automation/Narrator, keyboard navigation, Windows Contrast Themes, `PerMonitorV2` DPI scaling, and RTL localization.
+- **Microsoft platform standards:** MSI Component Rules, `SecureCustomProperties`, `MsiHiddenProperties`, `MsiLockPermissionsEx`, DLL hijacking defense (`SetDefaultDllDirectories`), Smart App Control / App Control for Business (WDAC) full-binary signing, SmartScreen/MOTW, **WinGet** manifests, **Intune Win32** (`.intunewin` / Session 0), and **Fluent 2 / WinUI 3** tokens.
+- **8 original themes & accessibility:** Light, Fluent 2 Mica, Dark, Enterprise Feature Tree, Maintenance Hub, and High Contrast layouts — with semantic token presets, engine mapping, UIA/Narrator, keyboard navigation, `PerMonitorV2` DPI scaling, and RTL localization.
 - **Prerequisites & preflight validation:** launch conditions, authoritative detection rules, secure HTTPS prerequisite downloads, TCP port bind/recheck probes, least-privilege services, firewall rules, and database-backed multi-role safety.
-- **Packaging, signing & transactions:** payload compression benchmarking, inner-before-outer Authenticode signing (including uninstallers and Trusted Signing), MSI/custom transactions, Restart Manager, rollback, Resume, Repair, and safe Uninstall.
-- **Signed updater design:** detached-signature JSON manifests, TLS/redirect limits, ACL-protected staging, privilege-boundary hardening, delta→full fallback, and negative security testing.
-- **Evidence-based Windows acceptance:** concrete PowerShell verification commands, clean-VM test matrices, and release evidence templates separating build, install, and application acceptance.
+- **Packaging, signing & transactions:** payload compression benchmarking, inner-before-outer Authenticode signing (including uninstallers and Azure Artifact Signing), MSI/custom transactions, Restart Manager, rollback, Resume, Repair, and safe Uninstall.
+- **Signed updater & Windows acceptance:** detached-signature JSON manifests, ACL-protected staging, privilege-boundary hardening, delta→full fallback, concrete PowerShell verification commands, and clean-VM test matrices.
 
-## Choose a visual style
+## Choose a visual style (8 original concepts)
 
-The following are original illustrative concepts, not screenshots of a shipping installer. Adapt the layout, icon, colors, and publisher to your product.
+The following are original illustrative mockups (1200×780), not screenshots of a shipping installer. Adapt icons, colors, product name, and publisher to your product.
 
-| A · Guided Sidebar | B · Compact Fluent | C · Operational Summary |
-| :---: | :---: | :---: |
-| ![Guided sidebar](skills/windows-setup-design/assets/01-guided-sidebar.png) | ![Compact Fluent](skills/windows-setup-design/assets/02-compact-fluent.png) | ![Operational summary](skills/windows-setup-design/assets/03-operational-summary.png) |
-| Multi-step configuration | Small desktop or CLI installation | Dependency status and real progress |
+| A · Guided Sidebar | B · Compact Fluent | C · Operational Summary | D · Fluent 2 Mica |
+| :---: | :---: | :---: | :---: |
+| ![Guided sidebar](skills/windows-setup-design/assets/01-guided-sidebar.png) | ![Compact Fluent](skills/windows-setup-design/assets/02-compact-fluent.png) | ![Operational summary](skills/windows-setup-design/assets/03-operational-summary.png) | ![Fluent 2 Mica](skills/windows-setup-design/assets/04-fluent-mica-win11.png) |
+| Multi-step configuration | Small desktop or CLI setup | Dependency status & progress | Windows 11 light + `InfoBar` |
 
-[Browse the theme catalog, token schema, and accessibility checklist](skills/windows-setup-design/references/themes.md).
+| E · Midnight Fluent Dark | F · Enterprise Feature Tree | G · Maintenance & Recovery Hub | H · High Contrast Accessible |
+| :---: | :---: | :---: | :---: |
+| ![Midnight Fluent Dark](skills/windows-setup-design/assets/05-midnight-fluent-dark.png) | ![Enterprise Feature Tree](skills/windows-setup-design/assets/06-enterprise-feature-tree.png) | ![Maintenance & Recovery Hub](skills/windows-setup-design/assets/07-maintenance-repair-hub.png) | ![High Contrast Accessible](skills/windows-setup-design/assets/08-high-contrast-accessible.png) |
+| Dark dev & creative tools | IT-ready MSI feature tree | Repair, Modify & Keep Data | Forced Colors & mnemonics |
+
+[Browse all 8 concepts, Fluent 2 semantic token presets, and accessibility checklist](skills/windows-setup-design/references/themes.md).
 
 ## Install the skill
 
@@ -51,15 +56,15 @@ For a single project, copy into that project's `.agents/skills/` directory inste
 ### Example requests
 
 ```text
-Use $windows-setup-design to create a compact Windows installation
-wizard for this application. Start by inspecting the existing
-package and propose the best visual theme.
+Use $windows-setup-design to create a Fluent 2 Mica Windows installation
+wizard (concept D) with a Maintenance Hub (concept G). Start by inspecting
+the existing package and preserving its working engine.
 ```
 
 ```text
-Use $windows-setup-design to design a verified single-file EXE.
-Compare compression on identical payloads, plan Authenticode signing
-order, and test Fresh, Update, Repair, and Uninstall separately.
+Use $windows-setup-design to harden our MSI/EXE for Smart App Control,
+WinGet, and Intune Win32 Session 0 deployment. Validate component rules,
+signing order, and silent exit codes.
 ```
 
 ```text
@@ -71,9 +76,9 @@ Protect staging ACLs, preserve user data, and verify rollback.
 
 ```mermaid
 flowchart LR
-    A[Inspect product and scope] --> B[Choose engine and theme]
+    A[Inspect product and scope] --> B[Choose engine and theme A–H]
     B --> C[Preflight and verify payload]
-    C --> D[Privileged installation worker]
+    C --> D[Hardened installation worker]
     D --> E[Verify real readiness]
     E --> F[Commit]
     D --> G[Recover or roll back]
@@ -88,19 +93,20 @@ The agent adapts this workflow to your existing installer (WiX/MSI, Burn, NSIS, 
 | --- | --- |
 | [SKILL.md](skills/windows-setup-design/SKILL.md) | Concise entry point, routing table, workflow, and invariants |
 | [architecture.md](skills/windows-setup-design/references/architecture.md) | Engine matrix, scope, identity, ARP, silent CLI, exit codes, official docs map |
-| [themes.md](skills/windows-setup-design/references/themes.md) | Visual concepts A/B/C, brand token schema, engine mapping, accessibility, DPI & RTL |
+| [microsoft-platform-standards.md](skills/windows-setup-design/references/microsoft-platform-standards.md) | MSI hardening & Component Rules, DLL hijacking, Smart App Control/WDAC, WinGet, Intune, Fluent 2 |
+| [themes.md](skills/windows-setup-design/references/themes.md) | 8 visual concepts (A–H), Fluent 2 Light/Dark/HC token presets, engine mapping, UIA/DPI/RTL |
 | [preflight-and-prerequisites.md](skills/windows-setup-design/references/preflight-and-prerequisites.md) | Launch conditions, prerequisite detection/acquisition, ports, services, firewall, DB archetype |
 | [packaging.md](skills/windows-setup-design/references/packaging.md) | Compression benchmarks, Authenticode signing, transactions, rollback, repair, uninstall |
 | [updater.md](skills/windows-setup-design/references/updater.md) | Signed JSON manifest, secure downloads, ACL staging, privilege boundaries, recovery |
 | [plan.md](skills/windows-setup-design/references/plan.md) | End-to-end workflow, PowerShell verification commands, clean-VM matrix, evidence template |
-| [assets/](skills/windows-setup-design/assets/) | Original UI concept mockups |
+| [assets/](skills/windows-setup-design/assets/) | 8 original 1200×780 UI concept mockups (`01`–`08`) |
 
 ## Contributing
 
-Ideas, theme refinements, engine examples, corrections, accessibility checks, and measured Windows test results are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Please distinguish verified behavior from proposals and never include credentials, signing keys, or private machine state.
+Ideas, new theme concepts, engine examples, corrections, accessibility checks, and measured Windows test results are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Please distinguish verified behavior from proposals and never include credentials, signing keys, or private machine state.
 
 ## Credits & license
 
-Informed by official platform and vendor documentation — [Advanced Installer User Guide](https://docs.advancedinstaller.com/index.html) and [Themes](https://www.advancedinstaller.com/themes.html), [WiX Toolset](https://docs.firegiant.com/wix/reference/elements/bundle/), [NSIS](https://nsis.sourceforge.io/Docs/), [Inno Setup](https://jrsoftware.org/ishelp/), Microsoft Learn ([MSI Rollback](https://learn.microsoft.com/windows/win32/msi/rollback-installation), [Restart Manager](https://learn.microsoft.com/windows/win32/rstmgr/restart-manager-portal), [High DPI](https://learn.microsoft.com/windows/win32/hidpi/high-dpi-desktop-application-development-on-windows), [Artifact Signing](https://learn.microsoft.com/azure/artifact-signing/overview), [MSIX App Installer](https://learn.microsoft.com/windows/msix/package/install-update-app-installer)) — and the public MIT-licensed [tauri-windows-installer](https://github.com/Gussy/tauri-windows-installer).
+Informed by official platform and vendor documentation — Microsoft Learn ([MSI Rollback](https://learn.microsoft.com/windows/win32/msi/rollback-installation), [Restart Manager](https://learn.microsoft.com/windows/win32/rstmgr/restart-manager-portal), [High DPI](https://learn.microsoft.com/windows/win32/hidpi/high-dpi-desktop-application-development-on-windows), [Artifact Signing](https://learn.microsoft.com/azure/artifact-signing/overview), [Smart App Control](https://learn.microsoft.com/en-us/windows/security/application-control/smart-app-control/smart-app-control), [App Control for Business](https://learn.microsoft.com/en-us/windows/security/application-control/app-control-for-business/app-control-for-business), [WinGet](https://learn.microsoft.com/en-us/windows/package-manager/winget/), [Intune Win32](https://learn.microsoft.com/en-us/mem/intune/apps/app-win32-app-management), [Mica](https://learn.microsoft.com/en-us/windows/apps/design/style/mica), [MSIX App Installer](https://learn.microsoft.com/windows/msix/package/install-update-app-installer)), [Advanced Installer User Guide](https://docs.advancedinstaller.com/index.html) and [Themes](https://www.advancedinstaller.com/themes.html), [WiX Toolset](https://docs.firegiant.com/wix/reference/elements/bundle/), [NSIS](https://nsis.sourceforge.io/Docs/), [Inno Setup](https://jrsoftware.org/ishelp/), and the public MIT-licensed [tauri-windows-installer](https://github.com/Gussy/tauri-windows-installer).
 
 This project is independent, contains no proprietary binaries/assets, and does not claim compatibility with or endorsement by any vendor or upstream project. The skill and its original illustrative assets are released under the [MIT License](LICENSE).

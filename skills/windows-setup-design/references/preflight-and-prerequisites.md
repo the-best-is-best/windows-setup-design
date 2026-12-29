@@ -39,9 +39,9 @@ Never detect prerequisites solely by checking whether a `.exe` exists or appears
 - **MSI identity:** Query `UpgradeCode` / `ProductCode` via Windows Installer APIs (`MsiEnumRelatedProducts` / WiX `ProductSearch`).
 - **Independent services:** Query SCM (`Get-Service` / `OpenService`) for service identity, executable path, state, and binary version rather than assuming a port alone identifies the service.
 
-### WiX v4/v5 Burn Example (External Prerequisite via `ExePackagePayload` + SHA-512)
+### WiX v5/v7 Burn Example (External Prerequisite via `ExePackagePayload` + SHA-512)
 
-> **Illustrative schema snippet — not build-tested in CI:** Validate against your installed WiX v4/v5 toolchain with `wix build` and replace the illustrative `Size` and 128-hex-char SHA-512 `Hash` placeholder using `(Get-FileHash -Algorithm SHA512 <file>).Hash` from the **exact** tested vendor binary.
+> **Illustrative schema snippet — not build-tested in CI:** Validate against your installed WiX v5/v7 toolchain with `wix build` and replace the illustrative `Size` and 128-hex-char SHA-512 `Hash` placeholder using `(Get-FileHash -Algorithm SHA512 <file>).Hash` from the **exact** tested vendor binary.
 
 ```xml
 <ExePackage Id="VCRedist2022X64"
@@ -62,11 +62,11 @@ Never detect prerequisites solely by checking whether a `.exe` exists or appears
 </ExePackage>
 ```
 
-Key WiX v4/v5 schema rules verified against FireGiant docs ([Burn Bundle](https://docs.firegiant.com/wix/reference/elements/bundle/)):
+Key WiX v5/v7 schema rules verified against FireGiant docs ([Burn Bundle](https://docs.firegiant.com/wix/reference/elements/bundle/)):
 - Use **`InstallArguments`** (and `UninstallArguments` / `RepairArguments`) — **not** obsolete WiX v3 `InstallCommand`.
 - Use **`<ExePackagePayload>`** — **not** obsolete WiX v3 `<RemotePayload>`.
-- Do **not** set `SourceFile`, `Name`, `DownloadUrl`, or `Compressed` on parent `<ExePackage>` when using a child `<ExePackagePayload>` (they are mutually exclusive in WiX v4/v5).
-- When `Hash` is specified on `<ExePackagePayload>`, WiX v4/v5 expects **SHA-512** (128 hex chars); `Name`, `DownloadUrl`, and `Size` are **required**; `SourceFile` **must not** be specified; and there is no `Version` attribute on `<ExePackagePayload>` (`ProductName` and `Description` are valid only when `Hash` is specified).
+- Do **not** set `SourceFile`, `Name`, `DownloadUrl`, or `Compressed` on parent `<ExePackage>` when using a child `<ExePackagePayload>` (they are mutually exclusive in WiX v5/v7).
+- When `Hash` is specified on `<ExePackagePayload>`, WiX v5/v7 expects **SHA-512** (128 hex chars); `Name`, `DownloadUrl`, and `Size` are **required**; `SourceFile` **must not** be specified; and there is no `Version` attribute on `<ExePackagePayload>` (`ProductName` and `Description` are valid only when `Hash` is specified).
 - **Evergreen URL pitfall:** Never pair a moving/evergreen redirect URL (such as a vendor `.../latest` redirect) with a static build-time `Hash` and `Size` — the bundle will break on the next vendor release. Host an immutable, versioned HTTPS URL (mirroring per vendor redistribution license) or resolve the latest signed binary through a signed manifest at runtime.
 
 ## 4. Secure Online Prerequisite Acquisition

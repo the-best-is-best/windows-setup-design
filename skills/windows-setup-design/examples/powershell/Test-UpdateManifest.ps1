@@ -16,6 +16,7 @@ administrator-only folder, it must repeat the package checks on that copy.
 .NOTES
 The key is an RSA public key in .NET XML form. Key rotation by key_id, revocation
 policy, downloading and staging are left to the updater that uses this pattern.
+Tested on Windows PowerShell 5.1 by .github/scripts/test_examples.ps1 using throwaway test keys and files.
 #>
 [CmdletBinding()]
 param(

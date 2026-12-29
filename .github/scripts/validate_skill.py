@@ -201,26 +201,26 @@ def validate_code_examples(md_files: list[Path], errors: list[str]) -> None:
                         if payloads:
                             for excl in ("SourceFile", "Name", "DownloadUrl", "Compressed"):
                                 if excl in pkg.attrib:
-                                    errors.append(f"WiX v4/v5 conflict in {rel}: ExePackage cannot specify '{excl}' alongside ExePackagePayload")
+                                    errors.append(f"WiX v5/v7 conflict in {rel}: ExePackage cannot specify '{excl}' alongside ExePackagePayload")
                         for payload in payloads:
                             if "Version" in payload.attrib:
                                 errors.append(f"Invalid attribute 'Version' on ExePackagePayload in {rel}")
                             if "Hash" in payload.attrib:
                                 h = payload.attrib["Hash"]
                                 if not HEX128_RE.match(h):
-                                    errors.append(f"WiX v4/v5 ExePackagePayload/@Hash in {rel} must be 128-hex-char SHA-512")
+                                    errors.append(f"WiX v5/v7 ExePackagePayload/@Hash in {rel} must be 128-hex-char SHA-512")
                                 for req in ("Name", "DownloadUrl", "Size"):
                                     if not payload.attrib.get(req):
-                                        errors.append(f"WiX v4/v5 ExePackagePayload with Hash missing required '{req}' in {rel}")
+                                        errors.append(f"WiX v5/v7 ExePackagePayload with Hash missing required '{req}' in {rel}")
                                 if "SourceFile" in payload.attrib:
-                                    errors.append(f"WiX v4/v5 ExePackagePayload cannot specify SourceFile with Hash in {rel}")
+                                    errors.append(f"WiX v5/v7 ExePackagePayload cannot specify SourceFile with Hash in {rel}")
 
             elif lang == "yaml":
                 yaml_count += 1
                 if "PackageIdentifier:" in body:
-                    if "$schema=https://aka.ms/winget-manifest.installer.1.10.0.schema.json" not in body:
-                        errors.append(f"WinGet installer YAML in {rel} missing 1.10.0 schema header")
-                    for req in ("PackageIdentifier:", "PackageVersion:", "Installers:", "ManifestType: installer", "ManifestVersion: 1.10.0"):
+                    if "$schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json" not in body:
+                        errors.append(f"WinGet installer YAML in {rel} missing 1.28.0 schema header")
+                    for req in ("PackageIdentifier:", "PackageVersion:", "Installers:", "ManifestType: installer", "ManifestVersion: 1.28.0"):
                         if req not in body:
                             errors.append(f"WinGet installer YAML in {rel} missing '{req}'")
                     sha_m = re.search(r"InstallerSha256:\s*(\S+)", body)

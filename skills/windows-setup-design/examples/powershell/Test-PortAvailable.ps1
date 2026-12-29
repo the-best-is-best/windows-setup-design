@@ -10,6 +10,9 @@ bind failure in the service itself.
 
 .EXAMPLE
 .\Test-PortAvailable.ps1 -Port 8443 -Address 127.0.0.1
+
+.NOTES
+Tested on Windows PowerShell 5.1 by .github/scripts/test_examples.ps1 (loopback only, read-only).
 #>
 [CmdletBinding()]
 param(

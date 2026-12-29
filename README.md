@@ -17,7 +17,7 @@ From engine selection and Fluent 2 Wizard design to Microsoft-hardened packaging
 
 ## What it covers
 
-- **Architecture & engine selection:** objective tradeoffs across MSI (WiX v4/v5, Advanced Installer), EXE bootstrappers (Burn), NSIS, Inno Setup, MSIX + `.appinstaller`, and custom native setups — plus install scope, identity, ARP contracts, silent CLI flags, and exit codes.
+- **Architecture & engine selection:** objective tradeoffs across MSI (WiX v5/v7, Advanced Installer), EXE bootstrappers (Burn), NSIS, Inno Setup, MSIX + `.appinstaller`, and custom native setups — plus install scope, identity, ARP contracts, silent CLI flags, and exit codes.
 - **Microsoft platform standards:** MSI Component Rules, `SecureCustomProperties`, `MsiHiddenProperties`, `MsiLockPermissionsEx`, DLL hijacking defense (`SetDefaultDllDirectories`), Smart App Control / App Control for Business (WDAC) full-binary signing, SmartScreen/MOTW, **WinGet** manifests, **Intune Win32** (`.intunewin` / Session 0), and **Fluent 2 / WinUI 3** tokens.
 - **14 original themes & accessibility:** Light, Fluent 2 Mica, Dark, Enterprise Feature Tree, Maintenance Hub, High Contrast, and six more (adaptive, Arabic RTL, update notes, server console, branded one-click, error recovery) — with semantic token presets, engine mapping, UIA/Narrator, keyboard navigation, `PerMonitorV2` DPI scaling, and RTL localization.
 - **Prerequisites & preflight validation:** launch conditions, authoritative detection rules, secure HTTPS prerequisite downloads, TCP port bind/recheck probes, least-privilege services, firewall rules, and database-backed multi-role safety.
@@ -114,7 +114,7 @@ The agent adapts this workflow to your existing installer (WiX/MSI, Burn, NSIS, 
 
 ## Validation vs. real Windows testing
 
-Automated CI (`.github/workflows/validate-skill.yml`) validates **static repository quality**: `SKILL.md` frontmatter and size, relative links/anchors, PNG asset dimensions (`1200×780`), embedded JSON/WiX v4-v5 XML/WinGet 1.10.0 YAML schemas, hygiene, and PowerShell AST syntax (without executing commands). It does **not** compile, sign, or run installers on Windows — actual installation, upgrade, rollback, and uninstall tests must be run inside an explicitly approved isolated VM per [plan.md](skills/windows-setup-design/references/plan.md).
+Automated CI (`.github/workflows/validate-skill.yml`) validates **static repository quality**: `SKILL.md` frontmatter and size, relative links/anchors, PNG asset dimensions (`1200×780`), embedded JSON/WiX v5 XML/WinGet 1.28.0 YAML schemas, hygiene, and PowerShell AST syntax (without executing commands). It does **not** compile, sign, or run installers on Windows — actual installation, upgrade, rollback, and uninstall tests must be run inside an explicitly approved isolated VM per [plan.md](skills/windows-setup-design/references/plan.md).
 
 ## Contributing
 

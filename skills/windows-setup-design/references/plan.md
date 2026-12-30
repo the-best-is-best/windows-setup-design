@@ -99,6 +99,11 @@ For each case, first run without interruption. Repeat with the fault and record 
 | Standard-user launch (after per-machine install) | App runs and writes data to `%LOCALAPPDATA%` / authorized `%ProgramData%` without admin prompt |
 | In-place Update (`N` → `N+1`) & repeated Update | Reuses committed locations; preserves user data/config/accounts; exact new hashes; no duplicate ARP entries |
 | Repair (after deleting a managed binary) | Restores missing/corrupt binary and registrations; user data untouched |
+| Maintenance action gating (Fresh, exact current, supported prior, newer/unknown, incomplete) | Only admissible direct actions visible; forced invalid worker mode refuses before mutation with actionable stage; no downgrade or accidental Fresh |
+| Windows Installed Apps / ARP maintenance | Same installed-generation UI; Repair/Uninstall options match capabilities; quoted Modify/Uninstall entry points and silent path work |
+| Offline Repair (missing and corrupted known files) | Restores exact same-generation bytes from authenticated recovery media; no internet or installed-byte source; marker, account, service/config, and one registration preserved |
+| Recovery media tampered/missing; hostile reparse or unexpected file | Fail closed without touching user data or executing unknown bytes; actionable failure; no broad deletion |
+| Update then Repair / rollback then Repair | Retained recovery media, launcher, trusted generation and receipt correspond atomically to active generation; restore correct bytes and preserve data |
 | Forced-failure Rollback | Fails cleanly with non-zero exit code; prior version restored intact; zero data loss (note: `Permanent="yes"` shared runtimes stay installed) |
 | Interrupted / pending install (Resume) | Matching Resume finishes cleanly (or holds/rolls back); never fakes completion or wipes partial evidence |
 | Active app during Update / Uninstall | Graceful close/Restart Manager prompt; no silent force-kill losing unsaved work |

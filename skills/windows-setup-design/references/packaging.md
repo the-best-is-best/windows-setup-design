@@ -91,3 +91,23 @@ When implementing a custom single-file native installer:
 | **Uninstall (Full Removal)** | Explicit opt-in confirmation showing exact paths to be deleted | Delete owned app data only; **never** delete shared external DBs/runtimes silently |
 
 Ensure ARP (`Uninstall` registry key) accurately mirrors these capabilities (`DisplayName`, `DisplayVersion`, `Publisher`, `DisplayIcon`, `InstallLocation`, `UninstallString`, `QuietUninstallString`, `ModifyPath`, `EstimatedSize`).
+
+### Maintenance action and repair contract
+
+Determine available actions from the installer identity and **protected committed generation receipt**, not a display-version label, file presence, or a hash of potentially damaged installed binaries. Prefer native package-manager identity and version APIs when applicable. For custom EXEs, bind immutable product/role/scope, generation, known authorized predecessors, and trusted package/media identity into a protected record. The privileged worker must independently recheck admission; the UI is not a security boundary.
+
+| Discovered state | Visible action |
+| --- | --- |
+| No installation or pending state | Install |
+| Exact same committed generation | Separate Repair and Uninstall buttons (Modify only if genuinely supported) |
+| Supported older committed generation | Update only |
+| Exact incomplete generation | Resume or safe recovery |
+| Newer, unknown, wrong role/identity, or ambiguous/protected-record failure | Block with actionable explanation; no implicit downgrade or Fresh |
+
+Use direct actionable controls, not a dropdown defaulting to an inadmissible mode. Display detected installed and target versions where verified. A failed admission must identify the safe next action and stage without exposing secrets; distinguish cancelling, pre-commit refusal, rollback, committed-with-follow-up and success.
+
+For installed maintenance, make Windows Installed Apps/ARP launch the same installed-generation maintenance interface via correctly quoted, protected entry points. Register ModifyPath/NoModify/NoRepair and UninstallString/QuietUninstallString to reflect real capabilities; interactive uninstall must still confirm removal, and silent uninstall must be deterministic. Do not open the newly downloaded upgrade package for same-generation maintenance or pretend a menu is repair support. Respect native MSI/MSIX maintenance conventions.
+
+Real Repair restores missing **and damaged known managed files** without changing generation. Verify exact same-generation signed/pinned recovery media independently of installed bytes. Use the engine's native source cache if sufficient; otherwise retain one protected, compressed recovery package (or retrieve exact authenticated same-generation media with a clear offline blocker). Keep the recovery source and installed maintenance launcher/receipt coherent with Update/rollback, avoid redundant unpacked copies, and measure the installed footprint. Never reconstruct repair media from potentially corrupt installed binaries. Require product lock, validated ownership, protected paths/ACLs, no reparse traversal, and verified known manifest paths. Quarantine or replace only damaged known owned files transactionally; don't execute unknown bytes, silently remove unexpected files, restore unverified executable backups, or relax strict prior-generation Update admission. Fail closed with a specific recovery explanation when ownership/identity can't be proven. Preserve user state, independent databases, accounts, secrets and external prerequisites.
+
+Proof requires isolated Windows tests: previous/same/newer/unknown and interrupted generations, actual button availability and worker rejection of forbidden actions, launch from Installed Apps, offline repair with a deleted and a corrupted known file, tampered recovery media, unexpected files/reparse paths, interrupted repair and rollback, Keep Data uninstall, and after-update maintenance from the new generation. Verify exact file hashes, protected receipt/ARP state, service readiness, and unchanged synthetic data markers. A successful UI screenshot or extracted archive alone is not a successful lifecycle test.
